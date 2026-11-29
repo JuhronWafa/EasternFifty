@@ -5,20 +5,21 @@ const STORAGE_KEY = "ef-account";
 
 const DEFAULT_ACCOUNT = {
   profile: {
-    name: "Galen Ray",
-    email: "alex.morgan@email.com",
+    name: "Juhron Wafa",
+    email: "juhronwafa876@email.com",
     phone: "0812 3456 7890",
     since: "2026-03-01",
   },
   addresses: [
     {
       id: 1,
-      name: "Alex Morgan",
-      phone: "0812 3456 7890",
-      street: "Jl. Contoh No. 12, RT 01/RW 02",
-      city: "Kediri",
+      name: "Juhron Wafa",
+      phone: "0895 3733 45010",
+      street:
+        "Jl. Ibrahim, Dsn. Pengkol, RT 01/RW 03, Ds. Kasreman, Kec. Kandangan",
+      city: "Kab. Kediri",
       province: "Jawa Timur",
-      postal: "64100",
+      postal: "64294",
       isDefault: true,
     },
   ],
@@ -64,8 +65,8 @@ const rupiah = (n) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-const fmtDate = (n) =>
-  new Date(d).toLocaleDateString("en_GB", {
+const fmtDate = (d) =>
+  new Date(d).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -110,4 +111,426 @@ const Field = ({ label, name, error, rows, className = "", ...props }) => {
   );
 };
 
+const ArrowLink = ({ children, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs"
+  >
+    {children} <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
+  </button>
+);
+
+const StatusBadge = ({ status }) => (
+  <span
+    className={`inline-block px-3 py-1.5 text-[10px] ${status === "completed" || status === "cancelled" ? "bg-zinc-200 text-zinc-600" : "bg-gray-500 text-white"}`}
+  >
+    {STATUS_LABEL[status] ?? STATUS_LABEL.pending_payment}
+  </span>
+);
+
+const OrdersTable = ({ orders }) => {
+  if (orders.length === 0) {
+    return (
+      <div className="border border-zinc-300 p-8 text-center">
+        <i
+          aria-hidden
+          className="ri-shopping-bag-line text-5xl leading-none text-zinc-300"
+        ></i>
+        <p className="mt-4 font-anton text-2xl uppercase leading-none">
+          No orders yet.
+        </p>
+        <p className="mt-3 text-xs md:text-sm text-zinc-600">
+          Your first kit is waiting.
+        </p>
+        <Link
+          to="/shop"
+          className="mt-6 inline-block bg-black px-8 py-4 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs"
+        >
+          Start shopping
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-140 text-left text-xs md:text-sm">
+        <thead>
+          <tr className="bg-zinc-200 text-[10px] uppercase text-zinc-500">
+            <th className="px-5 py-4 font-medium">Order</th>
+            <th className="px-5 py-4 font-medium">Placed</th>
+            <th className="px-5 py-4 font-medium">Status</th>
+            <th className="px-5 py-4 font-medium">Total</th>
+            <th className="px-5 py-4"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((o) => {
+            const status = o.status ?? "pending_payment";
+            const done = status === "completed";
+            return (
+              <tr key={o.number} className="border-b border-zinc-300">
+                <td className="px-5 py-5 font-medium">#{o.number}</td>
+                <td className="px-5 py-5">{fmtDate(o.createdAt)}</td>
+                <td className="px-5 py-5">
+                  <StatusBadge status={status} />
+                </td>
+                <td className="px-5 py-5">{rupiah(o.total)}</td>
+                <td className="px-5 py-5 text-right">
+                  <Link
+                    to={`/tracking?order=${o.number}`}
+                    className="inline-flex items-center gap-1 hover:opacity-60"
+                  >
+                    {done ? "View order" : "Track order"}{" "}
+                    <i
+                      aria-hidden
+                      className="ri-arrow-right-up-line text-sm leading-none"
+                    ></i>
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const AddressLines = ({ a }) => (
+  <>
+    <p className="text-xs leading-relaxed text-zinc-500 md:text-sm">
+      {a.street}
+      <br />
+      {a.city}, {a.province}, {a.postal}
+      <br />
+      {a.phone}
+    </p>
+  </>
+);
+
+// Form Alamat
+const AddressForm = ({ initial, onSave, onCancel }) => {
+  const [form, setForm] = useState(
+    initial ?? {
+      name: "",
+      phone: "",
+      street: "",
+      city: "",
+      province: "",
+      postal: "",
+      isDefault: false,
+    },
+  );
+  const [errors, setErrors] = useState({});
+
+  const change = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
+    if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    const er = {};
+    if (form.name.trim().length < 3) er.name = "Enter the receiver name.";
+    if (!PHONE_RE.test(cleanPhone(form.phone)))
+      er.phone = "Enter a valid mobile number, e.g. 0812 3456 7890.";
+    if (form.street.trim().length < 10)
+      er.street = "Enter the full address (street, number, RT/RW).";
+    if (!form.city.trim()) er.city = "Enter the city.";
+    if (!form.province.trim()) er.province = "Enter the province.";
+    if (!/^\d{5}$/.test(form.postal.trim()))
+      er.postal = "Postal code must be 5 digits.";
+    setErrors(er);
+    const first = Object.keys(er)[0];
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
+    onSave({
+      ...form,
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      street: form.street.trim(),
+      city: form.city.trim(),
+      province: form.province.trim(),
+      postal: form.postal.trim(),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="border border-zinc-300 p-6">
+      <p className={labelCls}>{initial ? "Edit address" : "New address"}</p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Full name"
+          name="name"
+          value={form.name}
+          onChange={change}
+          error={errors.name}
+          autoComplete="name"
+        />
+        <Field
+          label="WhatsApp number"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          value={form.phone}
+          onChange={change}
+          error={errors.phone}
+          autoComplete="tel"
+        />
+        <Field
+          className="sm:col-span-2"
+          label="Address"
+          name="street"
+          rows={3}
+          value={form.street}
+          onChange={change}
+          error={errors.street}
+          placeholder="Street, number, RT/RW, landmark"
+        />
+        <Field
+          label="City"
+          name="city"
+          value={form.city}
+          onChange={change}
+          error={errors.city}
+        />
+        <Field
+          label="Province"
+          name="province"
+          value={form.province}
+          onChange={change}
+          error={errors.province}
+        />
+        <Field
+          label="Postal code"
+          name="postal"
+          inputMode="numeric"
+          value={form.postal}
+          onChange={change}
+          error={errors.postal}
+        />
+      </div>
+
+      <label className="mt-5 flex items-center gap-2 text-xs md:text-sm">
+        <input
+          type="checkbox"
+          name="isDefault"
+          checked={form.isDefault}
+          onChange={change}
+          className="h-4 w-4 accent-black"
+        />
+        Set as default address
+      </label>
+
+      <div className="mt-6 flex gap-3">
+        <button
+          type="submit"
+          className="bg-gray-500 px-6 py-3.5 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs"
+        >
+          Save address
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="border border-zinc-300 px-6 py-3.5 text-[10px] font-medium uppercase transition-colors hover:bg-zinc-200 md:text-xs"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+};
+
+// Form Detail Akun
+const DetailsForm = ({ profile, onSave }) => {
+  const [form, setForm] = useState({
+    name: profile.name,
+    email: profile.email,
+    phone: profile.phone,
+  });
+  const [errors, setErrors] = useState({});
+  const [saved, setSaved] = useState(false);
+
+  const change = (e) => {
+    const { name, value } = e.target;
+    setForm((f) => ({ ...f, [name]: value }));
+    setSaved(false);
+    if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    const er = {};
+    if (form.name.trim().length < 3) er.name = "Enter your full name.";
+    if (!EMAIL_RE.test(form.email.trim()))
+      er.email = "Enter a valid email address.";
+    if (!PHONE_RE.test(cleanPhone(form.phone)))
+      er.phone = "Enter a valid mobile number, e.g. 0812 3456 7890.";
+    setErrors(er);
+    const first = Object.keys(er)[0];
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
+    onSave({
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+    });
+    setSaved(true);
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="max-w-xl">
+      <div className="grid gap-4">
+        <Field
+          label="Full name"
+          name="name"
+          value={form.name}
+          onChange={change}
+          error={errors.name}
+          autoComplete="name"
+        />
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          inputMode="email"
+          value={form.email}
+          onChange={change}
+          error={errors.email}
+          autoComplete="email"
+        />
+        <Field
+          label="WhatsApp number"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          value={form.phone}
+          onChange={change}
+          error={errors.phone}
+          autoComplete="tel"
+        />
+      </div>
+
+      <div className="mt-6 flex items-center gap-4">
+        <button
+          type="submit"
+          className="flex items-center gap-10 bg-gray-500 px-6 py-4 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs"
+        >
+          Save changes
+          <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
+        </button>
+        {saved && (
+          <p role="status" className="text-[10px] md:text-xs text-green-600">
+            Changes saved.
+          </p>
+        )}
+      </div>
+    </form>
+  );
+};
+
+// Halaman
+const Account = () => {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.id === params.get("tab"))
+    ? params.get("tab")
+    : "overview";
+
+  const [account, setAccount] = useState(loadAccount);
+  const [orders] = useState(loadOrders);
+  // null = tidak sedang edit, "new" = tambah baru, objek = edit alamat itu
+  const [editing, setEditing] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
+    } catch {
+      // local Storage penuh / diblokir: abaikan
+    }
+  }, [account]);
+
+  const { profile, addresses } = account;
+  const defaultAddress = addresses.find((a) => a.isDefault);
+  const firstName = profile.name.split(" ")[0];
+  const memberSince = new Date(profile.since).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const goTab = (id, edit = null) => {
+    setEditing(edit);
+    setParams(id === "overview" ? {} : { tab: id });
+  };
+
+  const saveProfile = (next) =>
+    setAccount((a) => ({ ...a, profile: { ...a.profile, ...next } }));
+
+  const fixDefault = (list) =>
+    list.length && !list.some((x) => x.isDefault)
+      ? list.map((x, i) => (i === 0 ? { ...x, isDefault: true } : x))
+      : list;
+
+  const saveAddress = (addr) => {
+    setAccount((a) => {
+      const id = addr.id ?? Date.now();
+      const next = { ...addr, id };
+      let list = addr.id
+        ? a.addresses.map((x) => (x.id === id ? next : x))
+        : [...a.addresses, next];
+      if (next.isDefault) {
+        list = list.map((x) => ({ ...x, isDefault: x.id === id }));
+      }
+      return { ...a, addresses: fixDefault(list) };
+    });
+    setEditing(null);
+  };
+
+  const deleteAddress = (id) =>
+    setAccount((a) => ({
+      ...a,
+      addresses: fixDefault(a.addresses.filter((x) => x.id !== id)),
+    }));
+
+  const setDefault = (id) =>
+    setAccount((a) => ({
+      ...a,
+      addresses: a.addresses.map((x) => ({ ...x, isDefault: x.id === id })),
+    }));
+
+  // return hanya pindah ke beranda, nanti: logout ke backend
+  const signOut = () => navigate("/");
+
+  return (
+    <main className="px-6 py-6 md:px-10">
+      {/* Breadcrumb */}
+      <nav className="text-xs uppercase tracking-widest text-zinc-500">
+        <Link to="/" className="hover:text-black">
+          <i className="ri-arrow-left-up-line ri-lg"></i> Home
+        </Link>
+        <span className="mx-2">/</span>
+        <span className="text-black">Account</span>
+      </nav>
+      {/* Breadcrumb */}
+
+      {/* Header */}
+      <h1 className="mt-4 font-anton text-3xl uppercase leading-none md:text-5xl lg:text-6xl">
+        Good to see you, {firstName}.
+      </h1>
+      <p className="mt-2 text-xs md:text-sm text-zinc-600">
+        Your corner of the club. All your kit, in one place.
+      </p>
+      {/* Header */}
+
+      <hr className="mt-6 border-zinc-300" />
+    </main>
+  );
+};
 export default Account;
