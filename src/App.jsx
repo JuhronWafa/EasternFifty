@@ -18,7 +18,15 @@ function App() {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (location.pathname === displayLocation.pathname) return;
+    if (location.pathname === displayLocation.pathname) {
+      if (
+        location.search !== displayLocation.search ||
+        locationbar.hash !== displayLocation.hash
+      ) {
+        setDisplayLocation(location);
+      }
+      return;
+    }
 
     setVisible(false);
 

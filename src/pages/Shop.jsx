@@ -80,7 +80,7 @@ function Shop() {
                 <li key={cat} className="shrink-0">
                   <button
                     onClick={() => setCategory(cat)}
-                    className={`w-full whitespace-nowrap px-3 py-2 text-left text-xs transition-colors capitalize ${category === cat ? "bg-gray-500 text-white" : "hover:bg-zinc-200"}`}
+                    className={`w-full whitespace-nowrap px-3 py-2 md:px-4 md:py-3 text-left text-xs transition-colors capitalize ${category === cat ? "bg-gray-500 text-white" : "hover:bg-zinc-200"}`}
                   >
                     {cat}
                   </button>

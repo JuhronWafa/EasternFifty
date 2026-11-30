@@ -444,6 +444,8 @@ const Account = () => {
     ? params.get("tab")
     : "overview";
 
+  console.log("render | param:", params.get("tab"), "| tab:", tab);
+
   const [account, setAccount] = useState(loadAccount);
   const [orders] = useState(loadOrders);
   // null = tidak sedang edit, "new" = tambah baru, objek = edit alamat itu
@@ -530,6 +532,233 @@ const Account = () => {
       {/* Header */}
 
       <hr className="mt-6 border-zinc-300" />
+
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+        {/* Sidebar */}
+        <aside>
+          <ul className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-1 lg:overflow-visible">
+            {TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <li key={t.id} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => goTab(t.id)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex w-full items-center justify-between whitespace-nowrap px-3 py-2 md:px-4 md:py-3 text-left text-xs transition-colors capitalize ${active ? "bg-gray-500 text-white" : "hover:bg-zinc-200"}`}
+                  >
+                    {t.label}
+                    {active && (
+                      <i
+                        aria-hidden
+                        className="ri-arrow-right-up-line ri-lg hidden lg:inline"
+                      ></i>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <hr className="mt-6 hidden border-zinc-300 lg:block" />
+
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-4 inline-flex items-center gap-1 text-[10px] uppercase text-zinc-500 hover:text-black md:text-xs lg:mt-6"
+          >
+            Sign out
+            <i
+              aria-hidden
+              className="ri-arrow-right-up-line text-sm leading-none"
+            ></i>
+          </button>
+        </aside>
+        {/* Sidebar */}
+
+        {/* Konten */}
+        <div className="min-w-0">
+          {/* Overview */}
+          {tab === "overview" && (
+            <>
+              <div className="flex items-center justify-between gap-6 bg-black p-6 text-white md:p-8">
+                <div>
+                  <h2 className="font-anton text-2xl uppercase leading-none md:text-3xl">
+                    One of our own.
+                  </h2>
+                  <p className="mt-4 text-xs md:text-sm text-zinc-400">
+                    Member since {memberSince}. Independent spirit, shared
+                    identity.
+                  </p>
+                </div>
+                <p className="hidden shrink-0 font-anton text-2xl uppercase leading-none text-gray-400 sm:block md:text-3xl">
+                  Eastern Fifty
+                  <br />
+                  Social Club
+                </p>
+              </div>
+
+              <div className="mt-10 flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase">
+                  Recent orders
+                </h2>
+                <ArrowLink onClick={() => goTab("orders")}>
+                  View all orders
+                </ArrowLink>
+              </div>
+              <div className="mt-4">
+                <OrdersTable orders={orders.slice(0, 3)} />
+              </div>
+
+              <div className="mt-10 grid gap-6 md:grid-cols-2">
+                <div className="flex flex-col border border-zinc-300 p-6">
+                  <div className="flex items-center justify-between">
+                    <p className={labelCls}>Profile details</p>
+                    <ArrowLink onClick={() => goTab("details")}>Edit</ArrowLink>
+                  </div>
+                  <p className="mt-6 text-base font-medium md:text-lg">
+                    {profile.name}
+                  </p>
+                  <p className="mt-3 text-xs text-zinc-500 md:text-sm">
+                    {profile.email}
+                  </p>
+                  <p className="mt-2 text-xs text-zinc-500 md:text-sm">
+                    {profile.phone}
+                  </p>
+                </div>
+
+                <div className="flex flex-col border border-zinc-300 p-6">
+                  <div className="flex items-center justify-between">
+                    <p className={labelCls}>Default address</p>
+                    <ArrowLink
+                      onClick={() =>
+                        defaultAddress
+                          ? goTab("addresses", defaultAddress)
+                          : goTab("addresses", "new")
+                      }
+                    >
+                      {defaultAddress ? "Edit" : "Add"}
+                    </ArrowLink>
+                  </div>
+                  {defaultAddress ? (
+                    <>
+                      <p className="mt-6 text-base font-medium md:text-lg">
+                        {defaultAddress.name}
+                      </p>
+                      <div className="mt-3">
+                        <AddressLines a={defaultAddress} />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="mt-6 text-xs text-zinc-500 md:text-sm">
+                      No address saved yet.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* My Orders */}
+          {tab === "orders" && (
+            <>
+              <h2 className="text-xs font-semibold uppercase">My orders</h2>
+              <div className="mt-4">
+                <OrdersTable orders={orders} />
+              </div>
+            </>
+          )}
+
+          {/* Saved Addresses */}
+          {tab === "addresses" && (
+            <>
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase">
+                  Saved addresses
+                </h2>
+                {!editing && (
+                  <ArrowLink onClick={() => setEditing("new")}>
+                    Add address
+                  </ArrowLink>
+                )}
+              </div>
+
+              {editing ? (
+                <div className="mt-4">
+                  <AddressForm
+                    key={editing === "new" ? "new" : editing.id}
+                    initial={editing === "new" ? null : editing}
+                    onSave={saveAddress}
+                    onCancel={() => setEditing(null)}
+                  />
+                </div>
+              ) : addresses.length === 0 ? (
+                <p className="mt-4 text-xs text-zinc-500 md:text-sm">
+                  No address saved yet.
+                </p>
+              ) : (
+                <ul className="mt-4 grid gap-6 md:grid-cols-2">
+                  {addresses.map((a) => (
+                    <li key={a.id} className="border border-zinc-300 p-6">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-base font-medium md:text-lg">
+                          {a.name}
+                        </p>
+                        {a.isDefault && (
+                          <span className="shrink-0 bg-gray-500 px-3 py-1.5 text-[10px] uppercase text-white">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-3">
+                        <AddressLines a={a} />
+                      </div>
+                      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[10px] font-medium uppercase md:text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(a)}
+                          className="hover:opacity-60"
+                        >
+                          Edit
+                        </button>
+                        {!a.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => setDefault(a.id)}
+                            className="hover:opacity-60"
+                          >
+                            Set as default
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => deleteAddress(a.id)}
+                          className="text-zinc-500 hover:text-red-600"
+                        >
+                          Delete <i className="ri-delete-bin-line ri-lg"></i>
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+
+          {/* Account Details */}
+          {tab === "details" && (
+            <>
+              <h2 className="text-xs font-semibold uppercase">
+                Account details
+              </h2>
+              <div className="mt-4">
+                <DetailsForm profile={profile} onSave={saveProfile} />
+              </div>
+            </>
+          )}
+        </div>
+        {/* Konten */}
+      </div>
     </main>
   );
 };
