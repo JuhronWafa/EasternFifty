@@ -11,11 +11,25 @@ import Checkout from "./pages/Checkout";
 import OrderSuccess from "./pages/OrderSuccess.jsx";
 import Tracking from "./pages/Tracking.jsx";
 import Account from "./pages/Account.jsx";
+import Login from "./pages/Login.jsx";
+import Register from "./pages/Register.jsx";
+
+const AUTH_PAGES = ["/login", "/register"];
 
 function App() {
   const location = useLocation();
   const [displayLocation, setDisplayLocation] = useState(location);
   const [visible, setVisible] = useState(true);
+
+  const hideChrome = AUTH_PAGES.includes(displayLocation.pathname);
+
+  {
+    !hideChrome && <Navbar />;
+  }
+
+  {
+    !hideChrome && <Footer />;
+  }
 
   useEffect(() => {
     if (location.pathname === displayLocation.pathname) {
@@ -55,6 +69,8 @@ function App() {
           <Route path="/order-success" element={<OrderSuccess />} />
           <Route path="/tracking" element={<Tracking />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
         </Routes>
         <Footer />
       </div>
