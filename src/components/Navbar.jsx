@@ -1,21 +1,29 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-const menuItems = [
+const baseItems = [
   { label: "Home", path: "/" },
   { label: "Shop", path: "/shop" },
   { label: "Size", path: "/size" },
   { label: "Cart", path: "/cart" },
   { label: "Tracking", path: "/tracking" },
-  { label: "Account", path: "/account", icon: "ri-user-line" },
 ];
 
-// Class untuk link: aktif = garis bawah
+// Class untuk link: aktif = hitam
 const linkClass = ({ isActive }) =>
   `flex items-center gap-1 text-base uppercase tracking-wide ${isActive ? "text-black" : "text-zinc-700"}`;
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { user } = useAuth();
+
+  const menuItems = [
+    ...baseItems,
+    user
+      ? { label: "Account", path: "/account", icon: "ri-user-line" }
+      : { label: "Sign in", path: "/login", icon: "ri-login-box-line" },
+  ];
 
   return (
     <header>

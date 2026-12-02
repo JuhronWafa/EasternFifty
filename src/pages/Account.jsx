@@ -1,36 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-const STORAGE_KEY = "ef-account";
+const keyFor = (email) => `ef-account:${email}`;
 
-const DEFAULT_ACCOUNT = {
-  profile: {
-    name: "Juhron Wafa",
-    email: "juhronwafa876@email.com",
-    phone: "0812 3456 7890",
-    since: "2026-03-01",
-  },
-  addresses: [
-    {
-      id: 1,
-      name: "Juhron Wafa",
-      phone: "0895 3733 45010",
-      street:
-        "Jl. Ibrahim, Dsn. Pengkol, RT 01/RW 03, Ds. Kasreman, Kec. Kandangan",
-      city: "Kab. Kediri",
-      province: "Jawa Timur",
-      postal: "64294",
-      isDefault: true,
-    },
-  ],
-};
-
-const loadAccount = () => {
+const loadAccount = (user) => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? DEFAULT_ACCOUNT;
+    const saved = JSON.parse(localStorage.getItem(keyFor(user.email)));
+    if (saved) return saved;
   } catch {
-    return DEFAULT_ACCOUNT;
+    // abaikan
   }
+  return {
+    profile: {
+      name: user.name,
+      email: user.email,
+      phone: "",
+      since: user.since ?? new Date().toISOString(),
+    },
+    addresses: [],
+  };
 };
 
 const loadOrders = () => {
@@ -439,25 +428,24 @@ const DetailsForm = ({ profile, onSave }) => {
 // Halaman
 const Account = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.id === params.get("tab"))
     ? params.get("tab")
     : "overview";
 
-  console.log("render | param:", params.get("tab"), "| tab:", tab);
-
-  const [account, setAccount] = useState(loadAccount);
+  const [account, setAccount] = useState(() => loadAccount(user));
   const [orders] = useState(loadOrders);
   // null = tidak sedang edit, "new" = tambah baru, objek = edit alamat itu
   const [editing, setEditing] = useState(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
+      localStorage.setItem(keyFor(user.email), JSON.stringify(account));
     } catch {
-      // local Storage penuh / diblokir: abaikan
+      // localStorage penuh / diblokir: abaikan
     }
-  }, [account]);
+  }, [account, user.email]);
 
   const { profile, addresses } = account;
   const defaultAddress = addresses.find((a) => a.isDefault);
@@ -508,7 +496,10 @@ const Account = () => {
     }));
 
   // return hanya pindah ke beranda, nanti: logout ke backend
-  const signOut = () => navigate("/");
+  const signOut = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <main className="px-6 py-6 md:px-10">
