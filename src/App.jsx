@@ -7,7 +7,7 @@ import ProductDetail from "./pages/ProductDetail.jsx";
 import Footer from "./components/Footer.jsx";
 import Size from "./pages/Size.jsx";
 import Cart from "./pages/Cart.jsx";
-import Checkout from "./pages/Checkout";
+import Checkout from "./pages/Checkout.jsx";
 import OrderSuccess from "./pages/OrderSuccess.jsx";
 import Tracking from "./pages/Tracking.jsx";
 import Account from "./pages/Account.jsx";
@@ -23,19 +23,11 @@ function App() {
 
   const hideChrome = AUTH_PAGES.includes(displayLocation.pathname);
 
-  {
-    !hideChrome && <Navbar />;
-  }
-
-  {
-    !hideChrome && <Footer />;
-  }
-
   useEffect(() => {
     if (location.pathname === displayLocation.pathname) {
       if (
         location.search !== displayLocation.search ||
-        locationbar.hash !== displayLocation.hash
+        location.hash !== displayLocation.hash
       ) {
         setDisplayLocation(location);
       }
@@ -51,13 +43,15 @@ function App() {
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [location]);
+  }, [location, displayLocation]);
 
   return (
     <>
-      <Navbar />
+      {!hideChrome && <Navbar />}
       <div
-        className={`transition-opacity duration-200 ease-in-out ${visible ? "opacity-100" : "opacity-0"}`}
+        className={`transition-opacity duration-200 ease-in-out ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
       >
         <Routes location={displayLocation}>
           <Route path="/" element={<Home />} />
@@ -72,7 +66,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Routes>
-        <Footer />
+        {!hideChrome && <Footer />}
       </div>
     </>
   );

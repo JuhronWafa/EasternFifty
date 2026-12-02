@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation, uselocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout, { AuthField, PasswordField } from "../components/AuthLayout";
 
@@ -15,7 +15,7 @@ const Login = () => {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
-  const [loading, setloading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   //   Sudah login = langsung ke tujuan (juga berlaku setelah login berhasil)
   if (user) return <Navigate to={from} replace />;
@@ -84,7 +84,7 @@ const Login = () => {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center gap-2 bg-white px-5 py-4 text-[10px] font-medium uppercase text-black transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 md:text-xs"
+          className="flex w-full items-center justify-center gap-2 bg-white px-5 py-4 text-[10px] font-medium uppercase text-black transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 md:text-xs"
         >
           <i aria-hidden className="ri-login-box-line ri-lg"></i>
           {loading ? "Signing in..." : "Sign in"}
@@ -92,7 +92,8 @@ const Login = () => {
       </form>
 
       <div className="my-6 flex items-center gap-4 text-[10px] uppercase text-zinc-500">
-        <span className="h-px flex-1 bg-zinc-800">or</span>
+        <span className="h-px flex-1 bg-zinc-800"></span>
+        or
         <span className="h-px flex-1 bg-zinc-800"></span>
       </div>
 
@@ -103,7 +104,7 @@ const Login = () => {
         className="flex w-full items-center justify-center gap-3 border border-zinc-700 px-5 py-4 text-[10px] font-medium uppercase transition-colors hover:bg-zinc-900 md:text-xs"
       >
         <i aria-hidden className="ri-google-fill ri-lg"></i>
-        Continue with google
+        Continue with Google
       </button>
       {notice && (
         <p
@@ -117,7 +118,7 @@ const Login = () => {
       <hr className="mt-8 border-zinc-800" />
 
       <p className="mt-6 text-center text-xs text-zinc-400 md:text-sm">
-        New memeber?{" "}
+        New member?{" "}
         <Link
           to="/register"
           state={{ from }}

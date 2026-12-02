@@ -32,13 +32,13 @@ export const AuthProvider = ({ children }) => {
   const register = async ({ name, email }) => {
     const key = email.trim().toLowerCase();
     const users = read(USERS_KEY, []);
-    if (user.some((u) => u.email === key)) {
+    if (users.some((u) => u.email === key)) {
       return { ok: false, error: "An account with this email already exists." };
     }
     const created = {
       name: name.trim(),
       email: key,
-      sice: new Date().toISOString(),
+      since: new Date().toISOString(),
     };
     write(USERS_KEY, [...users, created]);
     startSession(created);
