@@ -425,14 +425,28 @@ const DetailsForm = ({ profile, onSave }) => {
   );
 };
 
-// Halaman
-const Account = () => {
+// Konten halaman (hanya dirender kalau user pasti ada)
+const AccountContent = ({ user }) => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { logout } = useAuth(); // user datang dari props
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.id === params.get("tab"))
     ? params.get("tab")
     : "overview";
+
+  // Tab yang sedang ditampilkan (ikut berubah setelah fade-out selesai)
+  const [shownTab, setShownTab] = useState(tab);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    if (tab === shownTab) return;
+    setVisible(false);
+    const timer = setTimeout(() => {
+      setShownTab(tab);
+      setVisible(true);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [tab, shownTab]);
 
   const [account, setAccount] = useState(() => loadAccount(user));
   const [orders] = useState(loadOrders);
@@ -495,10 +509,10 @@ const Account = () => {
       addresses: a.addresses.map((x) => ({ ...x, isDefault: x.id === id })),
     }));
 
-  // return hanya pindah ke beranda, nanti: logout ke backend
+  // navigate dulu, baru logout (nanti: logout ke backend)
   const signOut = () => {
-    logout();
     navigate("/login", { replace: true });
+    logout();
   };
 
   return (
@@ -568,9 +582,13 @@ const Account = () => {
         {/* Sidebar */}
 
         {/* Konten */}
-        <div className="min-w-0">
+        <div
+          className={`min-w-0 transition-opacity duration-200 ease-in-out ${
+            visible ? "opacity-100" : "opacity-0"
+          }`}
+        >
           {/* Overview */}
-          {tab === "overview" && (
+          {shownTab === "overview" && (
             <>
               <div className="flex items-center justify-between gap-6 bg-black p-6 text-white md:p-8">
                 <div>
@@ -651,7 +669,7 @@ const Account = () => {
           )}
 
           {/* My Orders */}
-          {tab === "orders" && (
+          {shownTab === "orders" && (
             <>
               <h2 className="text-xs font-semibold uppercase">My orders</h2>
               <div className="mt-4">
@@ -661,7 +679,7 @@ const Account = () => {
           )}
 
           {/* Saved Addresses */}
-          {tab === "addresses" && (
+          {shownTab === "addresses" && (
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-semibold uppercase">
@@ -737,7 +755,7 @@ const Account = () => {
           )}
 
           {/* Account Details */}
-          {tab === "details" && (
+          {shownTab === "details" && (
             <>
               <h2 className="text-xs font-semibold uppercase">
                 Account details
@@ -753,4 +771,12 @@ const Account = () => {
     </main>
   );
 };
+
+// Wrapper: berhenti lebih awal kalau user sudah null (misal saat logout)
+const Account = () => {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <AccountContent user={user} />;
+};
+
 export default Account;

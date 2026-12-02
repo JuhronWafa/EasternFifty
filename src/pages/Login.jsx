@@ -40,11 +40,11 @@ const Login = () => {
       return;
     }
 
-    setloading(true);
+    setLoading(true);
     const res = await login(form);
     if (!res.ok) {
       setFormError(res.error);
-      setloading(false);
+      setLoading(false);
     }
   };
 

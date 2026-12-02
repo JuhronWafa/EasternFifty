@@ -22,7 +22,14 @@ function App() {
   const [displayLocation, setDisplayLocation] = useState(location);
   const [visible, setVisible] = useState(true);
 
-  const hideChrome = AUTH_PAGES.includes(displayLocation.pathname);
+  // Pindah dari/ke halaman login/register: tanpa fade, langsung ganti halaman
+  const instant =
+    AUTH_PAGES.includes(location.pathname) ||
+    AUTH_PAGES.includes(displayLocation.pathname);
+
+  // Kalau instant, pakai location asli supaya tidak ada frame kosong
+  const routeLocation = instant ? location : displayLocation;
+  const hideChrome = AUTH_PAGES.includes(routeLocation.pathname);
 
   useEffect(() => {
     if (location.pathname === displayLocation.pathname) {
@@ -32,6 +39,14 @@ function App() {
       ) {
         setDisplayLocation(location);
       }
+      setVisible(true); // pastikan tidak nyangkut transparan
+      return;
+    }
+
+    if (instant) {
+      setDisplayLocation(location);
+      window.scrollTo(0, 0);
+      setVisible(true);
       return;
     }
 
@@ -44,17 +59,18 @@ function App() {
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [location, displayLocation]);
+  }, [location, displayLocation, instant]);
 
   return (
     <>
       {!hideChrome && <Navbar />}
       <div
-        className={`transition-opacity duration-200 ease-in-out ${
+        key={hideChrome ? `auth-${routeLocation.pathname}` : "main"}
+        className={`page-fade-in transition-opacity duration-200 ease-in-out ${
           visible ? "opacity-100" : "opacity-0"
         }`}
       >
-        <Routes location={displayLocation}>
+        <Routes location={routeLocation}>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/shop/:id" element={<ProductDetail />} />
