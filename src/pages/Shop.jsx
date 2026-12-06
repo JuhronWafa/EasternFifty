@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { products } from "../data/products";
+import { useProducts } from "../hooks/useProducts";
 import ProductCard from "../components/ProductCard";
 
 // const SIZES = ["S", "M", "L", "XL"];
@@ -21,16 +21,46 @@ const toNumber = (price) => Number(String(price).replace(/[^0-9.]/g, ""));
 
 // const COLORS = [...new Set(products.flatMap((p) => p.colors || []))];
 
-const CATEGORIES = [
-  "All Items",
-  ...new Set(products.map((p) => p.category).filter(Boolean)),
-];
+// const CATEGORIES = [
+//   "All Items",
+//   ...new Set(products.map((p) => p.category).filter(Boolean)),
+// ];
 
 function Shop() {
   const [category, setCategory] = useState("All Items");
   // const [size, setSize] = useState(null);
   // const [color, setColor] = useState(null);
   const [sort, setSort] = useState("featured");
+
+  const { products, loading, error } = useProducts();
+
+  const categories = useMemo(
+    () => [
+      "All Items",
+      ...new Set(products.map((p) => p.category).filter(Boolean)),
+    ],
+    [products],
+  );
+
+  if (loading) {
+    return (
+      <main className="px-6 py-6 md:px-10">
+        <p className="py-20 text-center text-sm text-zinc-500">
+          Memuat produk...
+        </p>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="px-6 py-6 md:px-10">
+        <p role="alert" className="py-20 text-center text-sm text-red-600">
+          Produk gagal dimuat: {error}
+        </p>
+      </main>
+    );
+  }
 
   const filtered = products.filter(
     (p) => category === "All Items" || p.category === category,
@@ -76,7 +106,7 @@ function Shop() {
               Filter by
             </p>
             <ul className="mt-3 flex gap-2 overflow-x-auto lg:flex-col lg:gap-1 lg:overflow-visible">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <li key={cat} className="shrink-0">
                   <button
                     onClick={() => setCategory(cat)}

@@ -4,7 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { db } from "./db.js";
-import productsRouter from "./routes/products.js";
+import productsRouter from "./product/index.js";
 
 const app = express();
 
