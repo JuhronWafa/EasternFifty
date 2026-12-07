@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { formatRupiah } from "../data/products";
+import { formatRupiah } from "../utils/format";
 import { useProduct } from "../hooks/useProducts";
 import { useCart } from "../context/CartContext";
 

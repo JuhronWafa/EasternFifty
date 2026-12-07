@@ -1,19 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { formatRupiah as rupiah } from "../utils/format";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
 const FREE_SHIPPING_FROM = 500000;
 const SHIPPING_FEE = 20000;
 const MAX_QTY = 10;
 const DISCOUNT_CODES = { EASTERN10: 0.1, EASTERN20: 0.2 };
-
-const rupiah = (n) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(n);
 
 const labelCls =
   "text-[11px] font-medium uppercase tracking-wide text-zinc-500";

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { formatRupiah } from "../data/products";
+import { formatRupiah } from "../utils/format";
 
 const ProductCard = ({ item, showSwatches = true }) => {
   return (

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { formatRupiah as rupiah } from "../utils/format";
 
 const FREE_SHIPPING_FROM = 500000;
 const SHIPPING_FEE = 20000;
@@ -16,13 +17,6 @@ const PAYMENTS = [
     desc: "Scan with any banking or e-wallet app  ",
   },
 ];
-
-const rupiah = (n) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(n);
 
 const labelCls = "text-[10px] font-medium uppercase tracking-wide text-black";
 const fieldCls =
@@ -470,7 +464,7 @@ const Checkout = () => {
             {Object.values(errors).some(Boolean) && (
               <p
                 role="alert"
-                className="mt-4 text[10px] md:text-xs text-red-600"
+                className="mt-4 text-[10px] md:text-xs text-red-600"
               >
                 Please check the highlighted fields.
               </p>

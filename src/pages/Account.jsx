@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { formatRupiah as rupiah } from "../utils/format";
 
 const keyFor = (email) => `ef-account:${email}`;
 
@@ -46,13 +47,6 @@ const STATUS_LABEL = {
   completed: "Delivered",
   cancelled: "Cancelled",
 };
-
-const rupiah = (n) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(n);
 
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString("en-GB", {

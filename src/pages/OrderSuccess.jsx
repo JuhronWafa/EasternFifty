@@ -1,13 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { PAYMENT_METHODS, WHATSAPP_NUMBER } from "../data/payment";
-
-const rupiah = (n) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(n);
+import { formatRupiah as rupiah } from "../utils/format";
 
 const labelCls =
   "text-[10px] font-medium uppercase tracking-wide text-zinc-500";
@@ -143,7 +137,7 @@ const OrderSuccess = () => {
             </h2>
             <p className="mt-4 max-w-md text-xs md:text-sm text-zinc-400">
               Pay {rupiah(order.total)} via {order.payment}, then send your
-              proof of payment on WhatsaApp so we can confirm your order.
+              proof of payment on WhatsApp so we can confirm your order.
             </p>
             {/* Intruksi Pembayaran */}
 
