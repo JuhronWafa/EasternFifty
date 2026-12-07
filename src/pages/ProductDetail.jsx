@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { products, formatRupiah } from "../data/products";
+import { formatRupiah } from "../data/products";
+import { useProduct } from "../hooks/useProducts";
 import { useCart } from "../context/CartContext";
 
 function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCart();
-  const item = products.find((p) => String(p.id) === id);
+  const { product: item, loading, error: loadError, status } = useProduct(id);
 
   const [size, setSize] = useState(null);
   const [qty, setQty] = useState(1);
@@ -30,15 +31,37 @@ function ProductDetail() {
     setZoom({ active: true, x, y });
   };
 
-  if (!item) {
+  if (loading) {
     return (
-      <main className="px-6 py-20 text-center md:px-10">
-        <p className="text-sm text-zinc-500">Produk tidak ditemukan.</p>
+      <main className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16 text-center">
+        <p className="text-sm text-zinc-500">Memuat produk...</p>
+      </main>
+    );
+  }
+
+  if (!item) {
+    const notFound = status === 400 || status === 404;
+
+    return (
+      <main className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16 text-center">
+        <i
+          aria-hidden
+          className={`${notFound ? "ri-search-line" : "ri-error-warning-line"} text-7xl leading-none text-zinc-300`}
+        ></i>
+        <h1 className="mt-6 font-anton text-3xl capitalize leading-none md:text-5xl">
+          {notFound ? "Product not found" : "Something went wrong"}
+        </h1>
+        <p
+          role="alert"
+          className={`mt-3 text-xs md:text-sm ${notFound ? "text-zinc-600" : "text-red-600"}`}
+        >
+          {loadError || "Let's find something else for you."}
+        </p>
         <Link
           to="/shop"
-          className="mt-4 inline-block text-xs font-medium uppercase"
+          className="mt-8 bg-black px-8 py-4 text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
         >
-          <i className="ri-arrow-left-up-line ri-lg"></i> Kembali ke Shop
+          Back to shop
         </Link>
       </main>
     );
@@ -171,7 +194,7 @@ function ProductDetail() {
               </p>
 
               <div className="flex gap-1.5">
-                {item.colors.map((color) => (
+                {item.colors?.map((color) => (
                   <span
                     key={color}
                     className="h-3 w-3"

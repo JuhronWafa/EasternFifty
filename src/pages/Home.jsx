@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { products } from "../data/products";
+import { useProducts } from "../hooks/useProducts";
 import ProductCard from "../components/ProductCard";
 
 const marqueeItems = [
@@ -9,6 +9,8 @@ const marqueeItems = [
 ];
 
 function Home() {
+  const { products, loading, error } = useProducts();
+
   return (
     <main>
       {/* Hero Section */}
@@ -134,11 +136,32 @@ function Home() {
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {loading && (
+          <p className="mt-8 py-10 text-center text-sm text-zinc-500">
+            Memuat produk...
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="mt-8 py-10 text-center text-sm text-red-600"
+          >
+            Produk gagal dimuat: {error}
+          </p>
+        )}
+        {!loading && !error && (
+          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {products.slice(0, 4).map((item) => (
+              <ProductCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+
+        {/* <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {products.slice(0, 4).map((item) => (
             <ProductCard key={item.id} item={item} />
           ))}
-        </div>
+        </div> */}
       </section>
       {/* Shop Section */}
 

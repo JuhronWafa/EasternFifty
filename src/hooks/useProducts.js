@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getPorducts, getProducts } from "../services/api";
+import { getProduct, getProducts } from "../services/api";
 
 export function useProducts() {
   const [products, setProducts] = useState([]);
@@ -26,4 +26,46 @@ export function useProducts() {
   }, []);
 
   return { products, loading, error };
+}
+
+export function useProduct(id) {
+  const [result, setResult] = useState({
+    id: null,
+    product: null,
+    error: "",
+    status: null,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getProduct(id)
+      .then((data) => {
+        if (!cancelled)
+          setResult({ id, product: data, error: "", status: 200 });
+      })
+      .catch((err) => {
+        if (!cancelled)
+          setResult({
+            id,
+            product: null,
+            error: err.message,
+            status: err.status ?? 0,
+          });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  // Hasil yang tersimpan belum untuk id ini = masih memuat
+  const loading = result.id !== id;
+
+  return {
+    product: loading ? null : result.product,
+    loading,
+    error: loading ? "" : result.error,
+    status: loading ? null : result.status,
+  };
 }

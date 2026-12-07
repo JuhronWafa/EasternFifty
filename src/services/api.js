@@ -1,11 +1,21 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
 async function request(path) {
-  const res = await fetch(`${API_URL}${path}`);
+  let res;
+
+  try {
+    res = await fetch(`${API_URL}${path}`);
+  } catch {
+    const error = new Error("Tidak dapat terhubung ke server. Coba lagi nanti.");
+    error.status = 0;
+    throw error;
+  }
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message ?? "Gagal memuat data");
+    const error = new Error(body.message ?? "Gagal memuat data");
+    error.status = res.status;
+    throw error;
   }
 
   return res.json();

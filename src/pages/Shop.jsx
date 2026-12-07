@@ -11,25 +11,10 @@ const SORTS = [
   { value: "high", label: "high to low" },
 ];
 
-// const SORT_ICONS = {
-//   featured: null,
-//   low: "ri-arrow-down-line ri-lg",
-//   high: "ri-arrow-up-line ri-lg",
-// };
-
 const toNumber = (price) => Number(String(price).replace(/[^0-9.]/g, ""));
-
-// const COLORS = [...new Set(products.flatMap((p) => p.colors || []))];
-
-// const CATEGORIES = [
-//   "All Items",
-//   ...new Set(products.map((p) => p.category).filter(Boolean)),
-// ];
 
 function Shop() {
   const [category, setCategory] = useState("All Items");
-  // const [size, setSize] = useState(null);
-  // const [color, setColor] = useState(null);
   const [sort, setSort] = useState("featured");
 
   const { products, loading, error } = useProducts();
@@ -42,22 +27,34 @@ function Shop() {
     [products],
   );
 
-  if (loading) {
+    if (loading) {
     return (
-      <main className="px-6 py-6 md:px-10">
-        <p className="py-20 text-center text-sm text-zinc-500">
-          Memuat produk...
-        </p>
+      <main className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16 text-center">
+        <p className="text-sm text-zinc-500">Memuat produk...</p>
       </main>
     );
   }
 
   if (error) {
     return (
-      <main className="px-6 py-6 md:px-10">
-        <p role="alert" className="py-20 text-center text-sm text-red-600">
-          Produk gagal dimuat: {error}
+      <main className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16 text-center">
+        <i
+          aria-hidden
+          className="ri-error-warning-line text-7xl leading-none text-zinc-300"
+        ></i>
+        <h1 className="mt-6 font-anton text-3xl capitalize leading-none md:text-5xl">
+          Something went wrong
+        </h1>
+        <p role="alert" className="mt-3 text-xs text-red-600 md:text-sm">
+          {error}
         </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-8 bg-black px-8 py-4 text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
+        >
+          Try again
+        </button>
       </main>
     );
   }
@@ -65,8 +62,6 @@ function Shop() {
   const filtered = products.filter(
     (p) => category === "All Items" || p.category === category,
   );
-  // .filter((p) => !size || p.size?.includes(size))
-  // .filter((p) => !color || p.colors?.includes(color));
 
   const sorted = [...filtered].sort((a, b) => {
     if (sort === "low") return toNumber(a.price) - toNumber(b.price);
@@ -127,9 +122,6 @@ function Shop() {
             <p>{sorted.length} pieces</p>
             <label className="flex items-center gap-2">
               Sort:
-              {/* {SORT_ICONS[sort] && (
-                <i className={`${SORT_ICONS[sort]} text-sm text-black`}></i>
-              )} */}
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
