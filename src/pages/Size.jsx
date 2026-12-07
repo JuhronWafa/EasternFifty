@@ -400,7 +400,7 @@ const Size = () => {
           {/* Step 1 */}
           <div className="min-w-0">
             <p className={labelCls}>01 · Category</p>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-2 scrollbar-none [&::-webkit-scrollbar]:hidden">
               {CATEGORIES.map((c) => (
                 <button
                   key={c.id}
@@ -486,7 +486,7 @@ const Size = () => {
 
         {/* Result */}
         <aside
-          className="flex min-h-[260px] flex-col items-center justify-center bg-white text-center p-6 text-white md:p-8"
+          className="flex min-h-65 flex-col items-center justify-center bg-white text-center p-6 text-white md:p-8"
           aria-live="polite"
         >
           <p className="text-xs font-medium capitalize tracking-wide text-black md:text-sm">
@@ -590,7 +590,7 @@ const Size = () => {
 
         <div>
           <div className="bg-zinc-200 p-6">
-            <div className="relative aspect-[4/3] bg-zinc-300 p-6">
+            <div className="relative aspect-4/3 bg-zinc-300 p-6">
               <p className="absolute left-4 top-4 text-[10px] font-bold  tracking-wide text-black md:text-xs">
                 {cat.label}
               </p>
