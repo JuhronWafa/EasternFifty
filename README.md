@@ -1,16 +1,69 @@
-# React + Vite
+# EasternFifty
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**EasternFifty** is a web-based football merchandise e-commerce project built to provide users with a simple and convenient online shopping experience.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Product catalog
+- Product details
+- Shopping cart
+- Responsive user interface
+- Backend API integration
+- Database integration using MySQL
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Frontend**
 
-## Expanding the Oxlint configuration
+- React.js
+- Vite
+- JavaScript
+- CSS
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+**Backend**
+
+- Node.js
+- Express.js
+
+**Database**
+
+- MySQL
+
+## Project Structure
+
+```text
+EasternFifty/
+├── frontend/
+├── backend/
+├── .gitignore
+└── README.md
+```
+
+## Getting Started
+
+### 1. Clone Repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd EasternFifty
+```
+
+### 2. Install Dependencies
+
+Install frontend and backend dependencies according to their respective directories.
+
+### 3. Configure Environment Variables
+
+Create a `.env` file based on the provided `.env.example` and configure your local database connection.
+
+### 4. Run the Application
+
+Start the frontend and backend development servers using their respective scripts.
+
+## Development Status
+
+This project is currently under development. New features and improvements will be added progressively.
+
+---
+
+Developed by **Juhron Wafa**.
