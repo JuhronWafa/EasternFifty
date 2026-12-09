@@ -5,6 +5,7 @@ const AuthContext = createContext(null);
 
 const failure = (err) => ({
   ok: false,
+  status: err.status,
   error:
     err.status === 0
       ? "Cannot reach the server. Please try again later."

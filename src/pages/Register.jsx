@@ -19,6 +19,7 @@ const Register = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [formError, setFormError] = useState("");
 
   // Setelah daftar berhasil, user otomatis login lalu diarahkan ke tujuan
   if (user) return <Navigate to={from} replace />;
@@ -27,6 +28,7 @@ const Register = () => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+    setFormError("");
   };
 
   const submit = async (e) => {
@@ -48,7 +50,8 @@ const Register = () => {
     setLoading(true);
     const res = await register(form);
     if (!res.ok) {
-      setErrors({ email: res.error });
+      if (res.status === 409) setErrors({ email: res.error });
+      else setFormError(res.error);
       setLoading(false);
     }
   };
@@ -99,6 +102,12 @@ const Register = () => {
             error={errors.confirm}
           />
         </div>
+
+        {formError && (
+          <p role="alert" className="text-[10px] md:text-xs text-red-400">
+            {formError}
+          </p>
+        )}
 
         <button
           type="submit"
