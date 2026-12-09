@@ -13,6 +13,7 @@ const COOKIE_NAME = "ef_token";
 const SESSION_DAYS = 7;
 const BCRYPT_COST = 12;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^(\+62|62|0)8\d{7,11}$/;
 
 const cookieOptions = {
   httpOnly: true,
@@ -176,6 +177,67 @@ router.post("/logout", (req, res) => {
 
 router.get("/me", requireAuth, (req, res) => {
   res.json(req.user);
+});
+
+router.put("/me", requireAuth, async (req, res) => {
+  const { name, email, phone } = req.body ?? {};
+
+  if (
+    typeof name !== "string" ||
+    typeof email !== "string" ||
+    typeof phone !== "string"
+  ) {
+    return res.status(400).json({ message: "Invalid data." });
+  }
+
+  const cleanName = name.trim();
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanPhone = phone.trim();
+
+  if (cleanName.length < 3 || cleanName.length > 100) {
+    return res.status(400).json({ message: "Enter your full name." });
+  }
+  if (!EMAIL_RE.test(cleanEmail) || cleanEmail.length > 255) {
+    return res.status(400).json({ message: "Enter a valid email address." });
+  }
+  if (
+    cleanPhone.length > 20 ||
+    !PHONE_RE.test(cleanPhone.replace(/[\s-]/g, ""))
+  ) {
+    return res.status(400).json({
+      message: "Enter a valid mobile number, e.g. 0812 3456 7890.",
+    });
+  }
+
+  const [taken] = await db.query(
+    "SELECT id FROM users WHERE email = ? AND id <> ?",
+    [cleanEmail, req.user.id],
+  );
+  if (taken.length > 0) {
+    return res
+      .status(409)
+      .json({ message: "An account with this email already exists." });
+  }
+
+  try {
+    await db.query(
+      "UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?",
+      [cleanName, cleanEmail, cleanPhone, req.user.id],
+    );
+  } catch (err) {
+    if (err.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ message: "An account with this email already exists." });
+    }
+    throw err;
+  }
+
+  const [rows] = await db.query(
+    "SELECT id, name, email, phone, role, created_at FROM users WHERE id = ?",
+    [req.user.id],
+  );
+  res.json(toUser(rows[0]));
 });
 
 export default router;
