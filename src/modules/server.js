@@ -5,11 +5,14 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { db } from "./db.js";
 import productsRouter from "./product/index.js";
+import cookieParser from "cookie-parser";
+import authRouter from "./auth/index.js";
 
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN }));
+app.use(cors({ origin: process.env.CORS_ORIGIN, credentials: true }));
+app.use(cookieParser());
 app.use(express.json({ limit: "10kb" }));
 app.use(
   rateLimit({
@@ -26,6 +29,7 @@ app.get("/health", async (req, res) => {
 });
 
 app.use("/products", productsRouter);
+app.use("/auth", authRouter);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Endpoint tidak ditemukan" });
