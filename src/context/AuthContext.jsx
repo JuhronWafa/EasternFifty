@@ -1,75 +1,69 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { getMe, loginUser, logoutUser, registerUser } from "../services/api";
 
 const AuthContext = createContext(null);
-const SESSION_KEY = "ef-session";
-const USERS_KEY = "ef-users";
 
-const read = (key, fallback) => {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const write = (key, value) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // localStorage penuh / diblokir : abaikan
-  }
-};
+const failure = (err) => ({
+  ok: false,
+  error:
+    err.status === 0
+      ? "Cannot reach the server. Please try again later."
+      : err.message,
+});
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => read(SESSION_KEY, null));
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const startSession = (u) => {
-    write(SESSION_KEY, u);
-    setUser(u);
-  };
+  // Pulihkan sesi dari cookie saat aplikasi dibuka
+  useEffect(() => {
+    let cancelled = false;
 
-  //   Nanti: POST /auth/register
-  const register = async ({ name, email }) => {
-    const key = email.trim().toLowerCase();
-    const users = read(USERS_KEY, []);
-    if (users.some((u) => u.email === key)) {
-      return { ok: false, error: "An account with this email already exists." };
-    }
-    const created = {
-      name: name.trim(),
-      email: key,
-      since: new Date().toISOString(),
+    getMe()
+      .then((u) => {
+        if (!cancelled) setUser(u);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
     };
-    write(USERS_KEY, [...users, created]);
-    startSession(created);
-    return { ok: true };
-  };
+  }, []);
 
-  // Nanti: POST /auth/login (password diverifikasi server)
-  const login = async ({ email }) => {
-    const key = email.trim().toLowerCase();
-    const found = read(USERS_KEY, []).find((u) => u.email === key);
-    if (!found) {
-      return {
-        ok: false,
-        error: "No account found for this email. Create one first.",
-      };
-    }
-    startSession(found);
-    return { ok: true };
-  };
-
-  //   Nanti: POST /auth/logout
-  const logout = () => {
+  const register = async ({ name, email, password }) => {
     try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // abaikan
+      setUser(await registerUser({ name, email, password }));
+      return { ok: true };
+    } catch (err) {
+      return failure(err);
     }
-    setUser(null);
   };
+
+  const login = async ({ email, password }) => {
+    try {
+      setUser(await loginUser({ email, password }));
+      return { ok: true };
+    } catch (err) {
+      return failure(err);
+    }
+  };
+
+  const logout = async () => {
+    setUser(null);
+    try {
+      await logoutUser();
+    } catch {
+      // abaikan: cookie akan kedaluwarsa sendiri
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, register, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, register, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
