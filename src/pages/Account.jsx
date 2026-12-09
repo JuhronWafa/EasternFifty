@@ -1,27 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
-
-const keyFor = (email) => `ef-account:${email}`;
-
-const loadAccount = (user) => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(keyFor(user.email)));
-    if (saved) return saved;
-  } catch {
-    // abaikan
-  }
-  return {
-    profile: {
-      name: user.name,
-      email: user.email,
-      phone: "",
-      since: user.since ?? new Date().toISOString(),
-    },
-    addresses: [],
-  };
-};
 
 const loadOrders = () => {
   try {
@@ -207,14 +188,17 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
     },
   );
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const change = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+    setFormError("");
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const er = {};
     if (form.name.trim().length < 3) er.name = "Enter the receiver name.";
@@ -232,7 +216,10 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
       document.getElementById(first)?.focus();
       return;
     }
-    onSave({
+    setSaving(true);
+    setFormError("");
+
+    const res = await onSave({
       ...form,
       name: form.name.trim(),
       phone: form.phone.trim(),
@@ -241,6 +228,12 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
       province: form.province.trim(),
       postal: form.postal.trim(),
     });
+
+    // Kalau sukses, form langsung ditutup oleh induknya
+    if (!res.ok) {
+      setFormError(res.error);
+      setSaving(false);
+    }
   };
 
   return (
@@ -310,12 +303,19 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
         Set as default address
       </label>
 
+      {formError && (
+        <p role="alert" className="mt-4 text-[10px] text-red-600 md:text-xs">
+          {formError}
+        </p>
+      )}
+
       <div className="mt-6 flex gap-3">
         <button
           type="submit"
-          className="bg-gray-500 px-6 py-3.5 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs"
+          disabled={saving}
+          className="bg-gray-500 px-6 py-3.5 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Save address
+          {saving ? "Saving..." : "Save address"}
         </button>
         <button
           type="button"
@@ -338,15 +338,18 @@ const DetailsForm = ({ profile, onSave }) => {
   });
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const change = (e) => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
     setSaved(false);
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+    setFormError("");
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const er = {};
     if (form.name.trim().length < 3) er.name = "Enter your full name.";
@@ -360,12 +363,17 @@ const DetailsForm = ({ profile, onSave }) => {
       document.getElementById(first)?.focus();
       return;
     }
-    onSave({
+    setSaving(true);
+    setFormError("");
+    const res = await onSave({
       name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
     });
-    setSaved(true);
+    setSaving(false);
+    if (res.ok) setSaved(true);
+    else if (res.status === 409) setErrors({ email: res.error });
+    else setFormError(res.error);
   };
 
   return (
@@ -404,14 +412,22 @@ const DetailsForm = ({ profile, onSave }) => {
       <div className="mt-6 flex items-center gap-4">
         <button
           type="submit"
-          className="flex items-center gap-10 bg-gray-500 px-6 py-4 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs"
+          disabled={saving}
+          className="flex items-center gap-10 bg-gray-500 px-6 py-4 text-[10px] font-medium uppercase text-white transition-colors hover:bg-zinc-800 md:text-xs disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Save changes
+          {saving ? "Saving..." : "Save changes"}
           <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
         </button>
+
         {saved && (
           <p role="status" className="text-[10px] md:text-xs text-green-600">
             Changes saved.
+          </p>
+        )}
+
+        {formError && (
+          <p role="alert" className="text-[10px] text-red-600 md:text-xs">
+            {formError}
           </p>
         )}
       </div>
@@ -422,7 +438,7 @@ const DetailsForm = ({ profile, onSave }) => {
 // Konten halaman (hanya dirender kalau user pasti ada)
 const AccountContent = ({ user }) => {
   const navigate = useNavigate();
-  const { logout } = useAuth(); // user datang dari props
+  const { logout, updateProfile } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.id === params.get("tab"))
     ? params.get("tab")
@@ -442,20 +458,41 @@ const AccountContent = ({ user }) => {
     return () => clearTimeout(timer);
   }, [tab, shownTab]);
 
-  const [account, setAccount] = useState(() => loadAccount(user));
+  const profile = user;
   const [orders] = useState(loadOrders);
   // null = tidak sedang edit, "new" = tambah baru, objek = edit alamat itu
   const [editing, setEditing] = useState(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(keyFor(user.email), JSON.stringify(account));
-    } catch {
-      // localStorage penuh / diblokir: abaikan
-    }
-  }, [account, user.email]);
+  const [addresses, setAddresses] = useState([]);
+  const [addrStatus, setAddrStatus] = useState({ loading: true, error: "" });
+  const [retry, setRetry] = useState(0);
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const { profile, addresses } = account;
+  useEffect(() => {
+    let cancelled = false;
+
+    api
+      .getAddresses()
+      .then((list) => {
+        if (cancelled) return;
+        setAddresses(list);
+        setAddrStatus({ loading: false, error: "" });
+      })
+      .catch((err) => {
+        if (!cancelled) setAddrStatus({ loading: false, error: err.message });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [retry]);
+
+  const retryAddresses = () => {
+    setAddrStatus({ loading: true, error: "" });
+    setRetry((n) => n + 1);
+  };
+
   const defaultAddress = addresses.find((a) => a.isDefault);
   const firstName = profile.name.split(" ")[0];
   const memberSince = new Date(profile.since).toLocaleDateString("en-GB", {
@@ -465,43 +502,49 @@ const AccountContent = ({ user }) => {
 
   const goTab = (id, edit = null) => {
     setEditing(edit);
+    setActionError("");
     setParams(id === "overview" ? {} : { tab: id });
   };
 
-  const saveProfile = (next) =>
-    setAccount((a) => ({ ...a, profile: { ...a.profile, ...next } }));
-
-  const fixDefault = (list) =>
-    list.length && !list.some((x) => x.isDefault)
-      ? list.map((x, i) => (i === 0 ? { ...x, isDefault: true } : x))
-      : list;
-
-  const saveAddress = (addr) => {
-    setAccount((a) => {
-      const id = addr.id ?? Date.now();
-      const next = { ...addr, id };
-      let list = addr.id
-        ? a.addresses.map((x) => (x.id === id ? next : x))
-        : [...a.addresses, next];
-      if (next.isDefault) {
-        list = list.map((x) => ({ ...x, isDefault: x.id === id }));
-      }
-      return { ...a, addresses: fixDefault(list) };
-    });
-    setEditing(null);
+  const callAddressApi = async (fn) => {
+    setBusy(true);
+    try {
+      setAddresses(await fn());
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err.status === 0
+            ? "Cannot reach the server. Please try again later."
+            : err.message,
+      };
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const deleteAddress = (id) =>
-    setAccount((a) => ({
-      ...a,
-      addresses: fixDefault(a.addresses.filter((x) => x.id !== id)),
-    }));
+  const saveAddress = async (addr) => {
+    const res = await callAddressApi(() =>
+      editing === "new"
+        ? api.createAddress(addr)
+        : api.updateAddress(editing.id, addr),
+    );
+    if (res.ok) setEditing(null);
+    return res;
+  };
 
-  const setDefault = (id) =>
-    setAccount((a) => ({
-      ...a,
-      addresses: a.addresses.map((x) => ({ ...x, isDefault: x.id === id })),
-    }));
+  const deleteAddress = async (id) => {
+    setActionError("");
+    const res = await callAddressApi(() => api.deleteAddress(id));
+    if (!res.ok) setActionError(res.error);
+  };
+
+  const setDefault = async (id) => {
+    setActionError("");
+    const res = await callAddressApi(() => api.setDefaultAddress(id));
+    if (!res.ok) setActionError(res.error);
+  };
 
   // navigate dulu, baru logout (nanti: logout ke backend)
   const signOut = () => {
@@ -654,7 +697,9 @@ const AccountContent = ({ user }) => {
                     </>
                   ) : (
                     <p className="mt-6 text-xs text-zinc-500 md:text-sm">
-                      No address saved yet.
+                      {addrStatus.loading
+                        ? "Loading..."
+                        : addrStatus.error || "No address saved yet."}
                     </p>
                   )}
                 </div>
@@ -686,7 +731,33 @@ const AccountContent = ({ user }) => {
                 )}
               </div>
 
-              {editing ? (
+              {actionError && (
+                <p
+                  role="alert"
+                  className="mt-4 text-[10px] text-red-600 md:text-xs"
+                >
+                  {actionError}
+                </p>
+              )}
+
+              {addrStatus.loading ? (
+                <p className="mt-4 text-xs text-zinc-500 md:text-sm">
+                  Loading addresses...
+                </p>
+              ) : addrStatus.error ? (
+                <div className="mt-4">
+                  <p role="alert" className="text-xs text-red-600 md:text-sm">
+                    {addrStatus.error}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={retryAddresses}
+                    className="mt-3 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : editing ? (
                 <div className="mt-4">
                   <AddressForm
                     key={editing === "new" ? "new" : editing.id}
@@ -728,15 +799,18 @@ const AccountContent = ({ user }) => {
                           <button
                             type="button"
                             onClick={() => setDefault(a.id)}
-                            className="hover:opacity-60"
+                            disabled={busy}
+                            className="hover:opacity-60 disabled:opacity-50"
                           >
                             Set as default
                           </button>
                         )}
+
                         <button
                           type="button"
                           onClick={() => deleteAddress(a.id)}
-                          className="text-zinc-500 hover:text-red-600"
+                          disabled={busy}
+                          className="text-zinc-500 hover:text-red-600 disabled:opacity-50"
                         >
                           Delete <i className="ri-delete-bin-line ri-lg"></i>
                         </button>
@@ -755,7 +829,7 @@ const AccountContent = ({ user }) => {
                 Account details
               </h2>
               <div className="mt-4">
-                <DetailsForm profile={profile} onSave={saveProfile} />
+                <DetailsForm profile={profile} onSave={updateProfile} />
               </div>
             </>
           )}

@@ -48,3 +48,23 @@ export const loginUser = (data) =>
 export const logoutUser = () => request("/auth/logout", { method: "POST" });
 
 export const getMe = () => request("/auth/me");
+
+export const updateProfile = (data) =>
+  request("/auth/me", { method: "PUT", body: data });
+
+export const getAddresses = () => request("/addresses");
+
+export const createAddress = (data) =>
+  request("/addresses", { method: "POST", body: data });
+
+export const updateAddress = (id, data) =>
+  request(`/addresses/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: data,
+  });
+
+export const setDefaultAddress = (id) =>
+  request(`/addresses/${encodeURIComponent(id)}/default`, { method: "PUT" });
+
+export const deleteAddress = (id) =>
+  request(`/addresses/${encodeURIComponent(id)}`, { method: "DELETE" });

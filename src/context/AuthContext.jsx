@@ -1,5 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { getMe, loginUser, logoutUser, registerUser } from "../services/api";
+import {
+  getMe,
+  loginUser,
+  logoutUser,
+  registerUser,
+  updateProfile as saveProfile,
+} from "../services/api";
 
 const AuthContext = createContext(null);
 
@@ -54,6 +60,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateProfile = async (data) => {
+    try {
+      setUser(await saveProfile(data));
+      return { ok: true };
+    } catch (err) {
+      return failure(err);
+    }
+  };
+
   const logout = async () => {
     setUser(null);
     try {
@@ -64,7 +79,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, register, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, register, login, logout, updateProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );
