@@ -70,7 +70,6 @@ const OrderSuccess = () => {
   if (!order) return <Navigate to="/shop" replace />;
 
   const method = PAYMENT_METHODS[order.paymentId];
-  const fullName = order.customer.name;
   const date = new Date(order.createdAt).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",

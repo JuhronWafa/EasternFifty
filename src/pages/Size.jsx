@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
-const GRAY = "#6b7280";
 
 const TOP_COLS = [
   { key: "a", short: "A", label: "Chest", hint: "Armpit to armpit" },

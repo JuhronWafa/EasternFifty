@@ -1,4 +1,4 @@
-import { href, Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 // const HIDDEN_ON = ["/account"];
 
@@ -39,8 +39,6 @@ const linkCls =
   "text-[10px] md:text-xs text-zinc-100 font-light transition-opacity hover:opacity-60";
 
 const Footer = () => {
-  const { pathname } = useLocation();
-
   // if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
   return (
     <footer className="mt-12 bg-black text-zinc-100">
