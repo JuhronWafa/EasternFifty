@@ -103,11 +103,19 @@ function Shop() {
             <ul className="mt-3 flex gap-2 overflow-x-auto lg:flex-col lg:gap-1 lg:overflow-visible">
               {categories.map((cat) => (
                 <li key={cat} className="shrink-0">
-                  <button
+                                    <button
+                    type="button"
                     onClick={() => setCategory(cat)}
-                    className={`w-full whitespace-nowrap px-3 py-2 md:px-4 md:py-3 text-left text-xs transition-colors capitalize ${category === cat ? "bg-gray-500 text-white" : "hover:bg-zinc-200"}`}
+                    aria-current={category === cat ? "true" : undefined}
+                    className={`flex w-full items-center justify-between whitespace-nowrap px-3 py-2 md:px-4 md:py-3 text-left text-xs transition-colors capitalize ${category === cat ? "bg-gray-500 text-white" : "hover:bg-zinc-200"}`}
                   >
                     {cat}
+                    {category === cat && (
+                      <i
+                        aria-hidden
+                        className="ri-arrow-right-up-line ri-lg hidden lg:inline"
+                      ></i>
+                    )}
                   </button>
                 </li>
               ))}

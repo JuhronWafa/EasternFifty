@@ -573,6 +573,15 @@ const AccountContent = ({ user }) => {
       </p>
       {/* Header */}
 
+      <button
+        type="button"
+        onClick={signOut}
+        className="mt-4 inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs lg:hidden"
+      >
+        <i aria-hidden className="ri-logout-box-line text-sm leading-none"></i>{" "}
+        Sign out
+      </button>
+
       <hr className="mt-6 border-zinc-300" />
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
@@ -607,13 +616,13 @@ const AccountContent = ({ user }) => {
           <button
             type="button"
             onClick={signOut}
-            className="mt-4 inline-flex items-center gap-1 text-[10px] uppercase text-zinc-500 hover:text-black md:text-xs lg:mt-6"
+            className="hidden items-center gap-1 text-[10px] uppercase hover:opacity-60 md:text-xs lg:mt-6 lg:inline-flex"
           >
-            Sign out
             <i
               aria-hidden
-              className="ri-arrow-right-up-line text-sm leading-none"
+              className="ri-logout-box-line text-sm leading-none"
             ></i>
+            Sign out
           </button>
         </aside>
         {/* Sidebar */}
