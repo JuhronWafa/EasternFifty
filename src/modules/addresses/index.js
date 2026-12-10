@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth } from "../auth/index.js";
+import { resolveDistrict } from "../regions/index.js";
 
 const MAX_ADDRESSES = 10;
 const PHONE_RE = /^(\+62|62|0)8\d{7,11}$/;
@@ -10,6 +11,9 @@ const toAddress = (row) => ({
   name: row.name,
   phone: row.phone,
   street: row.street,
+  // Alamat lama (sebelum ada kecamatan) belum punya district / districtId
+  district: row.district ?? "",
+  districtId: row.district_id ?? null,
   city: row.city,
   province: row.province,
   postal: row.postal,
@@ -18,7 +22,8 @@ const toAddress = (row) => ({
 
 const listFor = async (conn, userId) => {
   const [rows] = await conn.query(
-    `SELECT id, name, phone, street, city, province, postal, is_default
+    `SELECT id, name, phone, street, district, district_id,
+            city, province, postal, is_default
      FROM addresses
      WHERE user_id = ?
      ORDER BY id`,
@@ -63,8 +68,6 @@ const validate = (body) => {
     name: text(b.name),
     phone: text(b.phone),
     street: text(b.street),
-    city: text(b.city),
-    province: text(b.province),
     postal: text(b.postal),
     isDefault: b.isDefault === true,
   };
@@ -78,13 +81,24 @@ const validate = (body) => {
     return { error: "Enter a valid mobile number, e.g. 0812 3456 7890." };
   if (data.street.length < 10 || data.street.length > 255)
     return { error: "Enter the full address (street, number, RT/RW)." };
-  if (!data.city || data.city.length > 100) return { error: "Enter the city." };
-  if (!data.province || data.province.length > 100)
-    return { error: "Enter the province." };
+
+  // Nama provinsi, kota/kabupaten, dan kecamatan ditentukan SERVER dari id
+  // kecamatan, jadi kiriman nama dari browser tidak dipercaya.
+  const region = resolveDistrict(text(b.districtId));
+  if (!region) return { error: "Select the province, city and district." };
+
   if (!/^\d{5}$/.test(data.postal))
     return { error: "Postal code must be 5 digits." };
 
-  return { data };
+  return {
+    data: {
+      ...data,
+      districtId: region.district.id,
+      district: region.district.name,
+      city: region.regency.name,
+      province: region.province.name,
+    },
+  };
 };
 
 const parseId = (value) => {
@@ -126,13 +140,16 @@ router.post("/", async (req, res) => {
     }
     await conn.query(
       `INSERT INTO addresses
-         (user_id, name, phone, street, city, province, postal, is_default)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (user_id, name, phone, street, district, district_id,
+          city, province, postal, is_default)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         data.name,
         data.phone,
         data.street,
+        data.district,
+        data.districtId,
         data.city,
         data.province,
         data.postal,
@@ -170,13 +187,15 @@ router.put("/:id", async (req, res) => {
     }
     await conn.query(
       `UPDATE addresses
-       SET name = ?, phone = ?, street = ?, city = ?, province = ?,
-           postal = ?, is_default = ?
+       SET name = ?, phone = ?, street = ?, district = ?, district_id = ?,
+           city = ?, province = ?, postal = ?, is_default = ?
        WHERE id = ? AND user_id = ?`,
       [
         data.name,
         data.phone,
         data.street,
+        data.district,
+        data.districtId,
         data.city,
         data.province,
         data.postal,
