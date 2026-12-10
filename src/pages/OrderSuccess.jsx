@@ -75,6 +75,13 @@ const OrderSuccess = () => {
     month: "long",
     year: "numeric",
   });
+  const regionLine = [
+    order.address.district,
+    order.address.city,
+    order.address.province,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   const waText = [
     "Halo Eastern Fifty, saya sudah melakukan pembayaran.",
@@ -94,7 +101,7 @@ const OrderSuccess = () => {
     "Kirim ke :",
     order.customer.name,
     order.address.street,
-    `${order.address.city}, ${order.address.province} ${order.address.postal}`,
+    `${regionLine} ${order.address.postal}`,
     order.customer.phone,
     "",
     "Bukti pembayaran saya lampirkan di chat ini.",
@@ -221,8 +228,7 @@ const OrderSuccess = () => {
               <br />
               {order.address.street}
               <br />
-              {order.address.city}, {order.address.province}{" "}
-              {order.address.postal}
+              {regionLine} {order.address.postal}
             </Info>
             <Info label="Contact">
               {order.customer.email}

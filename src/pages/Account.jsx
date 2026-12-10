@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
+import RegionFields from "../components/RegionFields";
 
 const loadOrders = () => {
   try {
@@ -167,26 +168,36 @@ const AddressLines = ({ a }) => (
     <p className="text-xs leading-relaxed text-zinc-500 md:text-sm">
       {a.street}
       <br />
-      {a.city}, {a.province}, {a.postal}
+      {[a.district, a.city, a.province, a.postal].filter(Boolean).join(", ")}
       <br />
       {a.phone}
     </p>
   </>
 );
 
-// Form Alamat
-const AddressForm = ({ initial, onSave, onCancel }) => {
-  const [form, setForm] = useState(
-    initial ?? {
+// Alamat lama (sebelum ada kecamatan) tidak punya districtId: wilayahnya
+// dikosongkan supaya pembeli memilih ulang lewat dropdown.
+const startForm = (initial) => {
+  if (!initial) {
+    return {
       name: "",
       phone: "",
       street: "",
+      districtId: "",
+      district: "",
       city: "",
       province: "",
       postal: "",
       isDefault: false,
-    },
-  );
+    };
+  }
+  if (initial.districtId) return { ...initial };
+  return { ...initial, districtId: "", district: "", city: "", province: "" };
+};
+
+// Form Alamat
+const AddressForm = ({ initial, onSave, onCancel }) => {
+  const [form, setForm] = useState(() => startForm(initial));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -198,6 +209,18 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
     setFormError("");
   };
 
+  const changeRegion = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setErrors((er) => ({
+      ...er,
+      province: undefined,
+      city: undefined,
+      districtId: undefined,
+      postal: undefined,
+    }));
+    setFormError("");
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     const er = {};
@@ -206,8 +229,9 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
       er.phone = "Enter a valid mobile number, e.g. 0812 3456 7890.";
     if (form.street.trim().length < 10)
       er.street = "Enter the full address (street, number, RT/RW).";
-    if (!form.city.trim()) er.city = "Enter the city.";
-    if (!form.province.trim()) er.province = "Enter the province.";
+    if (!form.province) er.province = "Select the province.";
+    else if (!form.city) er.city = "Select the city or regency.";
+    else if (!form.districtId) er.districtId = "Select the district.";
     if (!/^\d{5}$/.test(form.postal.trim()))
       er.postal = "Postal code must be 5 digits.";
     setErrors(er);
@@ -220,13 +244,12 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
     setFormError("");
 
     const res = await onSave({
-      ...form,
       name: form.name.trim(),
       phone: form.phone.trim(),
       street: form.street.trim(),
-      city: form.city.trim(),
-      province: form.province.trim(),
+      districtId: form.districtId,
       postal: form.postal.trim(),
+      isDefault: form.isDefault,
     });
 
     // Kalau sukses, form langsung ditutup oleh induknya
@@ -268,27 +291,12 @@ const AddressForm = ({ initial, onSave, onCancel }) => {
           error={errors.street}
           placeholder="Street, number, RT/RW, landmark"
         />
-        <Field
-          label="City"
-          name="city"
-          value={form.city}
-          onChange={change}
-          error={errors.city}
-        />
-        <Field
-          label="Province"
-          name="province"
-          value={form.province}
-          onChange={change}
-          error={errors.province}
-        />
-        <Field
-          label="Postal code"
-          name="postal"
-          inputMode="numeric"
-          value={form.postal}
-          onChange={change}
-          error={errors.postal}
+        <RegionFields
+          value={{ districtId: form.districtId, postal: form.postal }}
+          onChange={changeRegion}
+          errors={errors}
+          labelCls={labelCls}
+          fieldCls={fieldCls}
         />
       </div>
 

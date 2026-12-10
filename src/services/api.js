@@ -68,3 +68,11 @@ export const setDefaultAddress = (id) =>
 
 export const deleteAddress = (id) =>
   request(`/addresses/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const getProvinces = () => request("/regions/provinces");
+
+export const getRegencies = (provinceId) =>
+  request(`/regions/provinces/${encodeURIComponent(provinceId)}/regencies`);
+
+export const getDistricts = (regencyId) =>
+  request(`/regions/regencies/${encodeURIComponent(regencyId)}/districts`);

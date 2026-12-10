@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { formatRupiah as rupiah } from "../utils/format";
+import RegionFields from "../components/RegionFields";
 
 const FREE_SHIPPING_FROM = 500000;
 const SHIPPING_FEE = 20000;
@@ -38,8 +39,9 @@ const validate = (f) => {
   if (f.name.trim().length < 3) e.name = "Enter your full name.";
   if (f.address.trim().length < 10)
     e.address = "Enter your full address (street, number, RT/RW).";
-  if (!f.city.trim()) e.city = "Enter your city.";
-  if (!f.province.trim()) e.province = "Enter your province.";
+  if (!f.province) e.province = "Select your province.";
+  else if (!f.city) e.city = "Select your city or regency.";
+  else if (!f.districtId) e.districtId = "Select your district.";
   if (!/^\d{5}$/.test(f.postal.trim()))
     e.postal = "Postal code must be 5 digits.";
   return e;
@@ -128,8 +130,10 @@ const Checkout = () => {
     phone: "",
     name: "",
     address: "",
-    city: "",
+    districtId: "",
     province: "",
+    city: "",
+    district: "",
     postal: "",
     note: "",
   });
@@ -173,6 +177,17 @@ const Checkout = () => {
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
   };
 
+  const handleRegion = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setErrors((er) => ({
+      ...er,
+      province: undefined,
+      city: undefined,
+      districtId: undefined,
+      postal: undefined,
+    }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const found = validate(form);
@@ -197,8 +212,10 @@ const Checkout = () => {
       },
       address: {
         street: form.address.trim(),
-        city: form.city.trim(),
-        province: form.province.trim(),
+        district: form.district,
+        city: form.city,
+        province: form.province,
+        districtId: form.districtId,
         postal: form.postal.trim(),
       },
       note: form.note.trim(),
@@ -311,31 +328,12 @@ const Checkout = () => {
               onChange={handleChange}
               error={errors.address}
             />
-            <Field
-              label="City"
-              name="city"
-              autoComplete="address-level2"
-              value={form.city}
-              onChange={handleChange}
-              error={errors.city}
-            />
-            <Field
-              label="Province"
-              name="province"
-              autoComplete="address-level3"
-              value={form.province}
-              onChange={handleChange}
-              error={errors.province}
-            />
-            <Field
-              label="Postal code"
-              name="postal"
-              inputMode="numeric"
-              autoComplete="postal-code"
-              placeholder="64294"
-              value={form.postal}
-              onChange={handleChange}
-              error={errors.postal}
+            <RegionFields
+              value={{ districtId: form.districtId, postal: form.postal }}
+              onChange={handleRegion}
+              errors={errors}
+              labelCls={labelCls}
+              fieldCls={fieldCls}
             />
             <Field
               className="sm:col-span-2"
