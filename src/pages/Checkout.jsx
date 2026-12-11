@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
-import RegionFields from "../components/RegionFields";
+import RegionFields, { SelectField } from "../components/RegionFields";
 
 const FREE_SHIPPING_FROM = 500000;
 const SHIPPING_FEE = 20000;
@@ -22,6 +24,51 @@ const PAYMENTS = [
 const labelCls = "text-[10px] font-medium uppercase tracking-wide text-black";
 const fieldCls =
   "w-full border border-zinc-300 bg-white px-4 py-2 text-[10px] md:text-xs text-black outline-none transition-colors placeholder:text-zinc-400 focus:border-black/50";
+
+const EMPTY_FORM = {
+  email: "",
+  phone: "",
+  name: "",
+  address: "",
+  districtId: "",
+  province: "",
+  city: "",
+  district: "",
+  postal: "",
+  note: "",
+};
+
+// Bagian alamat saja: dipakai untuk mengosongkan saat memilih "New address"
+const EMPTY_ADDRESS = {
+  address: "",
+  districtId: "",
+  province: "",
+  city: "",
+  district: "",
+  postal: "",
+};
+
+// Isi form dari alamat tersimpan di Account
+const fromAddress = (a) => ({
+  name: a.name,
+  phone: a.phone,
+  address: a.street,
+  // Alamat lama (dibuat sebelum ada kecamatan) tidak punya districtId:
+  // wilayahnya dikosongkan supaya pembeli memilih ulang lewat dropdown.
+  districtId: a.districtId ?? "",
+  province: a.districtId ? a.province : "",
+  city: a.districtId ? a.city : "",
+  district: a.districtId ? a.district : "",
+  postal: a.postal,
+});
+
+// Lengkapi kontak dari akun, tanpa menimpa yang sudah diisi pembeli
+const fillContact = (f, user) => ({
+  ...f,
+  email: f.email || user.email,
+  name: f.name || user.name,
+  phone: f.phone || user.phone || "",
+});
 
 const makeOrderNumber = () => {
   const d = new Date();
@@ -121,25 +168,54 @@ const Choice = ({ selected, onClick, title, desc, right }) => (
 
 const Checkout = () => {
   const { items, clearCart } = useCart();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
   const placed = useRef(false);
+  // true kalau pembeli sudah mengisi atau memilih alamat sendiri, supaya
+  // alamat default yang datang belakangan tidak menimpa isiannya
+  const touched = useRef(false);
 
-  const [form, setForm] = useState({
-    email: "",
-    phone: "",
-    name: "",
-    address: "",
-    districtId: "",
-    province: "",
-    city: "",
-    district: "",
-    postal: "",
-    note: "",
-  });
+  const [form, setForm] = useState(() =>
+    user ? fillContact(EMPTY_FORM, user) : EMPTY_FORM,
+  );
   const [delivery, setDelivery] = useState("regular");
   const [payment, setPayment] = useState("jago");
   const [errors, setErrors] = useState({});
+
+  const [saved, setSaved] = useState([]);
+  const [savedId, setSavedId] = useState("");
+  // Berubah setiap alamat diisi dari luar, untuk memuat ulang dropdown wilayah
+  const [regionKey, setRegionKey] = useState(0);
+
+  // Pembeli yang login: isi kontak dari akun, dan alamat default otomatis
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    api
+      .getAddresses()
+      .then((list) => {
+        if (cancelled) return;
+        setSaved(list);
+        const def = list.find((a) => a.isDefault) ?? list[0];
+        if (def && !touched.current) {
+          setSavedId(String(def.id));
+          setForm((f) => ({ ...f, ...fromAddress(def) }));
+          setRegionKey((k) => k + 1);
+        }
+      })
+      .catch(() => {
+        // Alamat tersimpan hanya kemudahan: kalau gagal, form diisi manual
+      })
+      .finally(() => {
+        if (!cancelled) setForm((f) => fillContact(f, user));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   if (items.length === 0 && !placed.current) {
     return <Navigate to="/cart" replace />;
@@ -171,13 +247,22 @@ const Checkout = () => {
   const shipping = selectedDelivery.price;
   const total = subtotal - discount + shipping;
 
+  const savedOptions = saved.map((a) => ({
+    id: String(a.id),
+    name: `${a.name}${a.isDefault ? " (default)" : ""} · ${a.street}`,
+  }));
+  const selectedSaved = saved.find((a) => String(a.id) === savedId);
+  const needsRegion = Boolean(selectedSaved && !selectedSaved.districtId);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === "name" || name === "address") touched.current = true;
     setForm((f) => ({ ...f, [name]: value }));
     if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
   };
 
   const handleRegion = (patch) => {
+    touched.current = true;
     setForm((f) => ({ ...f, ...patch }));
     setErrors((er) => ({
       ...er,
@@ -186,6 +271,21 @@ const Checkout = () => {
       districtId: undefined,
       postal: undefined,
     }));
+  };
+
+  // Pilih alamat tersimpan, atau "New address" (value kosong) untuk mengosongkan
+  const pickSaved = (id) => {
+    touched.current = true;
+    setSavedId(id);
+    const a = saved.find((x) => String(x.id) === id);
+    setForm((f) => ({
+      ...f,
+      ...(a
+        ? fromAddress(a)
+        : { ...EMPTY_ADDRESS, name: "", phone: user?.phone ?? "" }),
+    }));
+    setErrors({});
+    setRegionKey((k) => k + 1);
   };
 
   const handleSubmit = (e) => {
@@ -307,6 +407,26 @@ const Checkout = () => {
             02 · Shipping address
           </p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {saved.length > 0 && (
+              <div className="sm:col-span-2">
+                <SelectField
+                  id="savedAddress"
+                  label="Deliver to"
+                  value={savedId}
+                  onChange={(e) => pickSaved(e.target.value)}
+                  placeholder="New address"
+                  options={savedOptions}
+                  labelCls={labelCls}
+                  fieldCls={fieldCls}
+                />
+                {needsRegion && (
+                  <p className="mt-2 text-[10px] text-zinc-500 md:text-xs">
+                    This saved address has no district yet. Please select it
+                    below.
+                  </p>
+                )}
+              </div>
+            )}
             <Field
               className="sm:col-span-2"
               label="Full name"
@@ -323,12 +443,13 @@ const Checkout = () => {
               name="address"
               rows={3}
               autoComplete="street-address"
-              placeholder="Street, number, RT/RT, landmark"
+              placeholder="Street, number, RT/RW, landmark"
               value={form.address}
               onChange={handleChange}
               error={errors.address}
             />
             <RegionFields
+              key={regionKey}
               value={{ districtId: form.districtId, postal: form.postal }}
               onChange={handleRegion}
               errors={errors}
@@ -340,7 +461,7 @@ const Checkout = () => {
               label="Order note (optional)"
               name="note"
               rows={2}
-              placeholder="Anyting we should know?"
+              placeholder="Anything we should know?"
               value={form.note}
               onChange={handleChange}
             />

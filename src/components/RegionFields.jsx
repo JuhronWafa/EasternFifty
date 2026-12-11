@@ -36,7 +36,7 @@ function useList(key, fetcher, retry) {
   };
 }
 
-const SelectField = ({
+export const SelectField = ({
   id,
   label,
   value,
