@@ -9,6 +9,8 @@ import cookieParser from "cookie-parser";
 import authRouter from "./auth/index.js";
 import addressesRouter from "./addresses/index.js";
 import regionsRouter from "./regions/index.js";
+import ordersRouter from "./orders/index.js";
+import discountsRouter from "./discounts/index.js";
 
 const app = express();
 
@@ -34,6 +36,8 @@ app.use("/products", productsRouter);
 app.use("/auth", authRouter);
 app.use("/addresses", addressesRouter);
 app.use("/regions", regionsRouter);
+app.use("/orders", ordersRouter);
+app.use("/discounts", discountsRouter);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Endpoint tidak ditemukan" });

@@ -71,6 +71,26 @@ export async function requireAuth(req, res, next) {
   next();
 }
 
+// Seperti requireAuth, tapi tamu (tanpa login atau sesi tidak valid) tetap boleh lewat
+export async function optionalAuth(req, res, next) {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) return next();
+
+  let payload;
+  try {
+    payload = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
+  } catch {
+    return next();
+  }
+
+  const [rows] = await db.query(
+    "SELECT id, name, email, phone, role, created_at FROM users WHERE id = ? AND is_active = 1",
+    [payload.sub],
+  );
+  if (rows.length > 0) req.user = toUser(rows[0]);
+  next();
+}
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
