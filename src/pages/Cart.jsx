@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
+import { FREE_SHIPPING_FROM, calcTotals } from "../shared/pricing.js";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
-const FREE_SHIPPING_FROM = 500000;
-const SHIPPING_FEE = 20000;
 const MAX_QTY = 10;
-const DISCOUNT_CODES = { EASTERN10: 0.1, EASTERN20: 0.2 };
 
 const labelCls =
   "text-[11px] font-medium uppercase tracking-wide text-zinc-500";
@@ -60,29 +59,38 @@ const Cart = () => {
 
   const [showCode, setShowCode] = useState(false);
   const [code, setCode] = useState("");
-  const [appliedCode, setAppliedCode] = useState(null);
+  const [applied, setApplied] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const appliedCode = applied?.code ?? null;
   const [codeError, setCodeError] = useState("");
 
   if (items.length === 0) return <EmptyCart />;
 
   const pieces = items.reduce((sum, i) => sum + i.qty, 0);
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const rate = appliedCode ? DISCOUNT_CODES[appliedCode] : 0;
-  const discount = Math.round(subtotal * rate);
-  const freeShipping = subtotal >= FREE_SHIPPING_FROM;
-  const shipping = freeShipping ? 0 : SHIPPING_FEE;
-  const total = subtotal - discount + shipping;
+  const { discount, shipping, total } = calcTotals({
+    subtotal,
+    percent: applied?.percent ?? 0,
+    deliveryId: "regular",
+  });
+  const freeShipping = shipping === 0;
 
-  const applyCode = (e) => {
+  const applyCode = async (e) => {
     e.preventDefault();
-    if (appliedCode) return;
-    const clean = code.trim().toUpperCase();
-    if (DISCOUNT_CODES[clean]) {
-      setAppliedCode(clean);
-      setCodeError("");
-    } else {
-      setAppliedCode(null);
-      setCodeError("This code isn't valid.");
+    if (applied || checking) return;
+    if (!code.trim()) {
+      setCodeError("Enter a code.");
+      return;
+    }
+    setChecking(true);
+    setCodeError("");
+    try {
+      setApplied(await api.validateDiscount(code));
+    } catch (err) {
+      setApplied(null);
+      setCodeError(err.message);
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -323,7 +331,10 @@ const Cart = () => {
 
             <Link
               to="/checkout"
-              state={{ discountCode: appliedCode }}
+              state={{
+                discountCode: appliedCode,
+                discountPercent: applied?.percent ?? 0,
+              }}
               className="mt-8 flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
             >
               Checkout
@@ -364,10 +375,10 @@ const Cart = () => {
                   />
                   <button
                     type="submit"
-                    disabled={!!appliedCode}
+                    disabled={!!appliedCode || checking}
                     className="bg-black px-5 text-[10px] md:text-xs font-medium uppercase text-white transition-color hover:opacity-60"
                   >
-                    Apply
+                    {checking ? "..." : "Apply"}
                   </button>
                 </form>
               )}

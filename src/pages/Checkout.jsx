@@ -5,11 +5,11 @@ import { useAuth } from "../context/AuthContext";
 import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
 import RegionFields, { SelectField } from "../components/RegionFields";
-
-const FREE_SHIPPING_FROM = 500000;
-const SHIPPING_FEE = 20000;
-const EXPRESS_FEE = 30000;
-const DISCOUNT_CODES = { EASTERN10: 0.1, EASTERN20: 0.2 };
+import {
+  DELIVERY_METHODS,
+  calcTotals,
+  shippingFor,
+} from "../shared/pricing.js";
 
 const PAYMENTS = [
   { id: "jago", title: "Jago", desc: "Transfer to our Jago account" },
@@ -69,13 +69,6 @@ const fillContact = (f, user) => ({
   name: f.name || user.name,
   phone: f.phone || user.phone || "",
 });
-
-const makeOrderNumber = () => {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const rand = Math.floor(10000 + Math.random() * 90000);
-  return `EF-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rand}`;
-};
 
 const validate = (f) => {
   const e = {};
@@ -182,6 +175,8 @@ const Checkout = () => {
   const [delivery, setDelivery] = useState("regular");
   const [payment, setPayment] = useState("jago");
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const [saved, setSaved] = useState([]);
   const [savedId, setSavedId] = useState("");
@@ -221,31 +216,21 @@ const Checkout = () => {
     return <Navigate to="/cart" replace />;
   }
 
-  const discountCode = DISCOUNT_CODES[state?.discountCode]
-    ? state.discountCode
-    : null;
+  const discountCode = state?.discountCode ?? null;
+  const percent = discountCode ? Number(state?.discountPercent) || 0 : 0;
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const discount = Math.round(subtotal * (DISCOUNT_CODES[discountCode] ?? 0));
-  const freeShipping = subtotal >= FREE_SHIPPING_FROM;
 
-  const deliveryOptions = [
-    {
-      id: "regular",
-      title: "Regular",
-      desc: "3-4 working days",
-      price: freeShipping ? 0 : SHIPPING_FEE,
-    },
-    {
-      id: "express",
-      title: "Express",
-      desc: "1-2 working days",
-      price: EXPRESS_FEE,
-    },
-  ];
+  const deliveryOptions = Object.values(DELIVERY_METHODS).map((d) => ({
+    ...d,
+    price: shippingFor(d.id, subtotal),
+  }));
   const selectedDelivery = deliveryOptions.find((d) => d.id === delivery);
-  const shipping = selectedDelivery.price;
-  const total = subtotal - discount + shipping;
+  const { discount, shipping, total } = calcTotals({
+    subtotal,
+    percent,
+    deliveryId: delivery,
+  });
 
   const savedOptions = saved.map((a) => ({
     id: String(a.id),
@@ -288,8 +273,9 @@ const Checkout = () => {
     setRegionKey((k) => k + 1);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const found = validate(form);
     setErrors(found);
     const first = Object.keys(found)[0];
@@ -298,56 +284,39 @@ const Checkout = () => {
       return;
     }
 
-    const createdAt = new Date().toISOString();
-
-    const order = {
-      number: makeOrderNumber(),
-      createdAt,
-      status: "pending_payment",
-      history: [{ status: "pending_payment", at: createdAt }],
-      customer: {
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        name: form.name.trim(),
-      },
-      address: {
-        street: form.address.trim(),
-        district: form.district,
-        city: form.city,
-        province: form.province,
-        districtId: form.districtId,
-        postal: form.postal.trim(),
-      },
-      note: form.note.trim(),
-      delivery: {
-        id: selectedDelivery.id,
-        title: selectedDelivery.title,
-        desc: selectedDelivery.desc,
-      },
-      payment: PAYMENTS.find((p) => p.id === payment).title,
-      paymentId: payment,
-      discountCode,
-      items: items.map((i) => ({
-        name: i.name,
-        image: i.image,
-        size: i.size,
-        color: i.color,
-        qty: i.qty,
-        price: i.price,
-      })),
-      subtotal,
-      discount,
-      shipping,
-      total,
-    };
-
+    setSubmitting(true);
+    setSubmitError("");
     try {
-      localStorage.setItem("ef-last-order", JSON.stringify(order));
-    } catch {}
+      // Server menghitung harga dan nama wilayah; kita hanya kirim pilihan
+      const order = await api.createOrder({
+        email: form.email,
+        phone: form.phone,
+        name: form.name,
+        street: form.address,
+        districtId: form.districtId,
+        postal: form.postal,
+        note: form.note,
+        delivery,
+        payment,
+        discountCode,
+        items: items.map((i) => ({
+          productId: i.id,
+          size: i.size,
+          qty: i.qty,
+        })),
+      });
 
-    placed.current = true;
-    clearCart();
-    navigate("/order-success", { replace: true, state: { order } });
+      try {
+        localStorage.setItem("ef-last-order", JSON.stringify(order));
+      } catch {}
+
+      placed.current = true;
+      clearCart();
+      navigate("/order-success", { replace: true, state: { order } });
+    } catch (err) {
+      setSubmitError(err.message);
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -589,12 +558,22 @@ const Checkout = () => {
               </p>
             )}
 
+            {submitError && (
+              <p
+                role="alert"
+                className="mt-4 text-[10px] md:text-xs text-red-600"
+              >
+                {submitError}
+              </p>
+            )}
+
             <button
               type="submit"
               form="checkout-form"
-              className="mt-8 flex w-full items-center justify-between bg-gray-500 px-5 py-5 text-[10px] md:text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
+              disabled={submitting}
+              className="mt-8 flex w-full items-center justify-between bg-gray-500 px-5 py-5 text-[10px] md:text-xs font-medium uppercase text-white transition-colors disabled:opacity-60 hover:bg-zinc-800"
             >
-              Place order
+              {submitting ? "Placing order..." : "Place order"}
               <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
             </button>
             <p className="mt-3 text-[10px] md:text-xs text-zinc-500">

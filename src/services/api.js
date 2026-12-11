@@ -76,3 +76,14 @@ export const getRegencies = (provinceId) =>
 
 export const getDistricts = (regencyId) =>
   request(`/regions/regencies/${encodeURIComponent(regencyId)}/districts`);
+
+export const validateDiscount = (code) =>
+  request("/discounts/validate", { method: "POST", body: { code } });
+
+export const createOrder = (data) =>
+  request("/orders", { method: "POST", body: data });
+
+export const trackOrder = ({ number, email }) =>
+  request("/orders/track", { method: "POST", body: { number, email } });
+
+export const getMyOrders = () => request("/orders");
