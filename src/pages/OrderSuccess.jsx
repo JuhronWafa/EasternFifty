@@ -323,7 +323,7 @@ const OrderSuccess = () => {
             </div>
 
             <Link
-              to="/tracking"
+              to={`/tracking?order=${order.number}`}
               className="mt-8 flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
             >
               Track your order

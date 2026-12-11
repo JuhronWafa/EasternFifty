@@ -5,15 +5,6 @@ import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
 import RegionFields from "../components/RegionFields";
 
-const loadOrders = () => {
-  try {
-    const order = JSON.parse(localStorage.getItem("ef-last-order"));
-    return order ? [order] : [];
-  } catch {
-    return [];
-  }
-};
-
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "orders", label: "My orders" },
@@ -94,7 +85,19 @@ const StatusBadge = ({ status }) => (
   </span>
 );
 
-const OrdersTable = ({ orders }) => {
+const OrdersTable = ({ orders, loading = false, error = "" }) => {
+  if (loading) {
+    return (
+      <p className="text-xs text-zinc-500 md:text-sm">Loading orders...</p>
+    );
+  }
+  if (error) {
+    return (
+      <p role="alert" className="text-xs text-red-600 md:text-sm">
+        {error}
+      </p>
+    );
+  }
   if (orders.length === 0) {
     return (
       <div className="border border-zinc-300 p-8 text-center">
@@ -467,7 +470,30 @@ const AccountContent = ({ user }) => {
   }, [tab, shownTab]);
 
   const profile = user;
-  const [orders] = useState(loadOrders);
+  const [orders, setOrders] = useState([]);
+  const [ordersStatus, setOrdersStatus] = useState({
+    loading: true,
+    error: "",
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    api
+      .getMyOrders()
+      .then((list) => {
+        if (cancelled) return;
+        setOrders(list);
+        setOrdersStatus({ loading: false, error: "" });
+      })
+      .catch((err) => {
+        if (!cancelled) setOrdersStatus({ loading: false, error: err.message });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // null = tidak sedang edit, "new" = tambah baru, objek = edit alamat itu
   const [editing, setEditing] = useState(null);
 
@@ -670,7 +696,11 @@ const AccountContent = ({ user }) => {
                 </ArrowLink>
               </div>
               <div className="mt-4">
-                <OrdersTable orders={orders.slice(0, 3)} />
+                <OrdersTable
+                  orders={orders.slice(0, 3)}
+                  loading={ordersStatus.loading}
+                  error={ordersStatus.error}
+                />
               </div>
 
               <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -729,7 +759,11 @@ const AccountContent = ({ user }) => {
             <>
               <h2 className="text-xs font-semibold uppercase">My orders</h2>
               <div className="mt-4">
-                <OrdersTable orders={orders} />
+                <OrdersTable
+                  orders={orders}
+                  loading={ordersStatus.loading}
+                  error={ordersStatus.error}
+                />
               </div>
             </>
           )}

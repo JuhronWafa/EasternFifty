@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { WHATSAPP_NUMBER } from "../data/payment";
+import * as api from "../services/api";
 
 const labelCls =
   "text-[10px] font-medium uppercase tracking-wide text-zinc-400";
@@ -72,22 +73,6 @@ const addWorkingDays = (date, days) => {
   return d;
 };
 
-// Sementara pakai localStorage (pesanan terakhir di browser ini)
-// Nanti ganti dengan request ke backend, seperti : GET /orders/track?number=...&email=...
-const findOrder = (number, email) => {
-  try {
-    const order = JSON.parse(localStorage.getItem("ef-last-order"));
-    if (!order) return null;
-    const sameNumber =
-      order.number.toLowerCase() === number.trim().toLowerCase();
-    const sameEmail =
-      order.customer.email.toLowerCase() === email.trim().toLowerCase();
-    return sameNumber && sameEmail ? order : null;
-  } catch {
-    return null;
-  }
-};
-
 //  Waktu kejadian tiap order. order.history = [{ status, at }]
 const historyAt = (order, id) =>
   order.history?.find((h) => h.status === id)?.at ?? null;
@@ -98,9 +83,11 @@ const Tracking = () => {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setOrder(null);
 
     if (!number.trim() || !email.trim()) {
@@ -108,15 +95,15 @@ const Tracking = () => {
       return;
     }
 
-    const found = findOrder(number, email);
-    if (!found) {
-      setError(
-        "We couldn't find an order with those details. Check your order number and email.",
-      );
-      return;
-    }
+    setLoading(true);
     setError("");
-    setOrder(found);
+    try {
+      setOrder(await api.trackOrder({ number, email }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Turunan data hasil
@@ -215,9 +202,10 @@ const Tracking = () => {
 
           <button
             type="submit"
-            className="mt-6 flex w-full items-center justify-between bg-gray-500 px-5 py-4 text-[10px] font-medium uppercase text-white transition-colors hover:bg-gray-400 md:text-xs"
+            disabled={loading}
+            className="mt-6 flex w-full items-center justify-between bg-gray-500 px-5 py-4 text-[10px] font-medium uppercase text-white transition-colors hover:bg-gray-400 disabled:cursor-not-allowed disabled:opacity-60 md:text-xs"
           >
-            Track order{" "}
+            {loading ? "Checking..." : "Track order"}{" "}
             <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
           </button>
 
@@ -277,7 +265,7 @@ const Tracking = () => {
             )}
 
             {/* Kurir dan Resi */}
-            <p className="mt-6 text-xs md:text-sm text-zinc-500">
+            <p className="mt-6 text-xs md:text-sm text-black">
               {order.trackingNumber
                 ? `${order.courier ?? "Courier"} / ${order.trackingNumber}`
                 : "Courier details will appear here once your order ships."}
