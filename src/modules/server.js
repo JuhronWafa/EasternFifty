@@ -12,6 +12,7 @@ import regionsRouter from "./regions/index.js";
 import ordersRouter from "./orders/index.js";
 import discountsRouter from "./discounts/index.js";
 import cartRouter from "./cart/index.js";
+import { startExpiryJob } from "./stock/index.js";
 
 const app = express();
 
@@ -53,4 +54,5 @@ app.use((err, req, res, _next) => {
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   console.log(`Server jalan di http://localhost:${port}`);
+  startExpiryJob();
 });

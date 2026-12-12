@@ -5,6 +5,7 @@ import { db } from "../db.js";
 import { requireAuth } from "../auth/index.js";
 import { resolveDistrict } from "../regions/index.js";
 import { findDiscount } from "../discounts/index.js";
+import { StockError, reserveStock } from "../stock/index.js";
 import {
   DELIVERY_METHODS,
   PAYMENT_TITLES,
@@ -182,14 +183,13 @@ router.post("/", createLimiter, requireAuth, async (req, res) => {
 
   const ids = [...new Set(lines.map((l) => l.productId))];
   const [products] = await db.query(
-    `SELECT id, name, variant, price, image_url, sizes, stock
+    `SELECT id, name, variant, price, image_url, sizes
      FROM products
      WHERE is_active = 1 AND id IN (?)`,
     [ids],
   );
   const byId = new Map(products.map((p) => [p.id, p]));
 
-  const qtyByProduct = new Map();
   for (const line of lines) {
     const p = byId.get(line.productId);
     if (!p) {
@@ -204,13 +204,6 @@ router.post("/", createLimiter, requireAuth, async (req, res) => {
         return bad(res, `Select a valid size for ${p.name}.`);
     } else {
       line.size = "-";
-    }
-    qtyByProduct.set(p.id, (qtyByProduct.get(p.id) ?? 0) + line.qty);
-  }
-  for (const [productId, qty] of qtyByProduct) {
-    const p = byId.get(productId);
-    if (qty > p.stock) {
-      return bad(res, `Not enough stock for ${p.name}.`, 409);
     }
   }
 
@@ -243,6 +236,7 @@ router.post("/", createLimiter, requireAuth, async (req, res) => {
   const userId = req.user.id;
 
   const order = await withTransaction(async (conn) => {
+    await reserveStock(conn, priced);
     let orderId;
     for (let attempt = 0; ; attempt++) {
       try {
@@ -309,8 +303,12 @@ router.post("/", createLimiter, requireAuth, async (req, res) => {
       orderId,
     ]);
     return loadFull(conn, rows[0]);
+  }).catch((err) => {
+    if (err instanceof StockError) return err;
+    throw err;
   });
 
+  if (order instanceof StockError) return bad(res, order.message, 409);
   res.status(201).json(order);
 });
 
