@@ -87,3 +87,8 @@ export const trackOrder = ({ number, email }) =>
   request("/orders/track", { method: "POST", body: { number, email } });
 
 export const getMyOrders = () => request("/orders");
+
+export const getCart = () => request("/cart");
+
+export const saveCart = (items) =>
+  request("/cart", { method: "PUT", body: { items } });
