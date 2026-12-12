@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 
 const baseItems = [
   { label: "Home", path: "/" },
@@ -14,9 +15,20 @@ const baseItems = [
 const linkClass = ({ isActive }) =>
   `flex items-center gap-1 text-base uppercase tracking-wide ${isActive ? "text-black" : "text-zinc-700"}`;
 
+const CartBadge = ({ count }) =>
+  count > 0 ? (
+    <span
+      aria-label={`${count} items in cart`}
+      className="absolute -right-3 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[10px] font-medium leading-none text-white"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  ) : null;
+
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useAuth();
+  const { count } = useCart();
 
   const menuItems = [
     ...baseItems,
@@ -68,7 +80,10 @@ const Navbar = () => {
                   }
                 >
                   {item.icon && <i className={`${item.icon} ri-lg`}></i>}
-                  {item.label}
+                  <span className="relative">
+                    {item.label}
+                    {item.path === "/cart" && <CartBadge count={count} />}
+                  </span>
                 </NavLink>
               </li>
             ))}
@@ -103,6 +118,7 @@ const Navbar = () => {
                 }
               >
                 {item.label}
+                {item.path === "/cart" && count > 0 && ` (${count})`}
               </NavLink>
             </li>
           ))}

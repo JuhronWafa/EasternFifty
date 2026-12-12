@@ -76,8 +76,22 @@ function App() {
           <Route path="/shop/:id" element={<ProductDetail />} />
           <Route path="/size" element={<Size />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/order-success" element={<OrderSuccess />} />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <Checkout />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/order-success"
+            element={
+              <ProtectedRoute>
+                <OrderSuccess />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/tracking" element={<Tracking />} />
           <Route
             path="/account"

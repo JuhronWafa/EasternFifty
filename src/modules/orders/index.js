@@ -2,7 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { randomInt } from "node:crypto";
 import { db } from "../db.js";
-import { optionalAuth, requireAuth } from "../auth/index.js";
+import { requireAuth } from "../auth/index.js";
 import { resolveDistrict } from "../regions/index.js";
 import { findDiscount } from "../discounts/index.js";
 import {
@@ -128,7 +128,7 @@ const router = Router();
 
 // Buat pesanan. Harga, total, dan nama wilayah SELALU dihitung server;
 // yang dipercaya dari browser hanya pilihan produk, ukuran, jumlah, dan data penerima.
-router.post("/", createLimiter, optionalAuth, async (req, res) => {
+router.post("/", createLimiter, requireAuth, async (req, res) => {
   const b = req.body ?? {};
 
   const email = text(b.email).toLowerCase();
@@ -240,7 +240,7 @@ router.post("/", createLimiter, optionalAuth, async (req, res) => {
     deliveryId,
   });
 
-  const userId = req.user?.id ?? null;
+  const userId = req.user.id;
 
   const order = await withTransaction(async (conn) => {
     let orderId;
@@ -315,7 +315,7 @@ router.post("/", createLimiter, optionalAuth, async (req, res) => {
 });
 
 // Lacak pesanan: perlu nomor pesanan DAN email yang dipakai saat memesan
-router.post("/track", trackLimiter, async (req, res) => {
+router.post("/track", trackLimiter, requireAuth, async (req, res) => {
   const number = text(req.body?.number).toUpperCase();
   const email = text(req.body?.email).toLowerCase();
 
@@ -328,8 +328,8 @@ router.post("/track", trackLimiter, async (req, res) => {
   if (number.length > 30 || email.length > 255) return bad(res, NOT_FOUND, 404);
 
   const [rows] = await db.query(
-    "SELECT * FROM orders WHERE order_number = ? AND LOWER(customer_email) = ?",
-    [number, email],
+    "SELECT * FROM orders WHERE order_number = ? AND LOWER(customer_email) = ? AND user_id = ?",
+    [number, email, req.user.id],
   );
   if (rows.length === 0) return bad(res, NOT_FOUND, 404);
 

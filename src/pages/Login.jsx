@@ -18,7 +18,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
 
   //   Sudah login = langsung ke tujuan (juga berlaku setelah login berhasil)
-  if (user) return <Navigate to={from} replace />;
+  if (user) return <Navigate to={from} state={state?.fromState} replace />;
 
   const change = (e) => {
     const { name, value } = e.target;

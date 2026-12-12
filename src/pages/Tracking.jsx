@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import { WHATSAPP_NUMBER } from "../data/payment";
 import * as api from "../services/api";
 
@@ -79,19 +85,33 @@ const historyAt = (order, id) =>
 
 const Tracking = () => {
   const [params] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [number, setNumber] = useState(params.get("order") ?? "");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(state?.email ?? "");
   const [error, setError] = useState("");
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    if (loading || authLoading) return;
     setOrder(null);
 
     if (!number.trim() || !email.trim()) {
       setError("Enter your order number and email.");
+      return;
+    }
+
+    // Tamu: arahkan ke Login, lalu kembali ke sini dengan isian terbawa
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: `/tracking?order=${encodeURIComponent(number.trim())}`,
+          fromState: { email: email.trim() },
+        },
+      });
       return;
     }
 
