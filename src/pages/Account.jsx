@@ -582,6 +582,9 @@ const AccountContent = ({ user }) => {
 
   // navigate dulu, baru logout (nanti: logout ke backend)
   const signOut = () => {
+    try {
+      localStorage.removeItem("ef-last-order");
+    } catch {}
     navigate("/login", { replace: true });
     logout();
   };
