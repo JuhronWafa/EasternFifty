@@ -31,3 +31,6 @@ backend/uploads/
 
 # SQL learning files
 *.sql
+!db/
+!db/migrations/
+!db/migrations/*.sql
