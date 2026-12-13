@@ -69,6 +69,18 @@ function ProductDetail() {
 
   const needsSize = item.sizes?.length > 0;
 
+  const stockBySize = item.stockBySize ?? {};
+  const totalStock = item.stock ?? 0;
+  // Stok untuk pilihan sekarang; null = ukuran belum dipilih
+  const chosenStock = needsSize
+    ? size
+      ? (stockBySize[size] ?? 0)
+      : null
+    : (stockBySize["-"] ?? 0);
+  const soldOut = chosenStock === null ? totalStock <= 0 : chosenStock <= 0;
+  const maxQty = Math.max(1, Math.min(10, chosenStock ?? 10));
+  const lowStock = !soldOut && chosenStock !== null && chosenStock <= 5;
+
   const validate = () => {
     if (needsSize && !size) {
       setError("Pilih ukuran dulu.");
@@ -220,19 +232,43 @@ function ProductDetail() {
             <div className="mt-6">
               <p className="text-xs md:text-sm font-semibold ">Select Size</p>
               <div className="mt-3 flex gap-2">
-                {item.sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      setSize(s);
-                      setError("");
-                    }}
-                    className={`h-10 w-10 border text-[10px] md:text-xs transition-colors font-semibold ${size === s ? "border-gray-500 bg-gray-500 text-white" : "border-zinc-300 hover:border-black bg-white"}`}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {item.sizes.map((s) => {
+                  const out = (stockBySize[s] ?? 0) <= 0;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={out}
+                      title={out ? "Out of stock" : undefined}
+                      onClick={() => {
+                        setSize(s);
+                        setError("");
+                        setQty((q) =>
+                          Math.min(q, Math.max(1, stockBySize[s] ?? 1)),
+                        );
+                      }}
+                      className={`relative h-10 min-w-10 overflow-hidden border px-3 text-[10px] md:text-xs transition-colors font-semibold ${
+                        out
+                          ? "cursor-not-allowed border-zinc-200 bg-zinc-100 text-zinc-400"
+                          : size === s
+                            ? "border-gray-500 bg-gray-500 text-white"
+                            : "border-zinc-300 hover:border-black bg-white"
+                      }`}
+                    >
+                      {s}
+                      {out && (
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background:
+                              "linear-gradient(to top left, transparent calc(50% - 1px), #f87171 calc(50% - 1px), #f87171 calc(50% + 1px), transparent calc(50% + 1px))",
+                          }}
+                        ></span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
               {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
             </div>
@@ -242,8 +278,22 @@ function ProductDetail() {
           {/* Stock */}
           <div className="mt-6 flex items-center justify-between text-xs md:text-sm">
             <span className="font-semibold">Stock</span>
-            <span className="text-[10px] font-medium text-green-600">
-              {(item.stock ?? 10) <= 5 ? "few pieces left" : "In Stock"}
+            <span
+              className={`text-[10px] font-semibold md:text-xs ${
+                soldOut
+                  ? "text-red-600"
+                  : lowStock
+                    ? "text-yellow-600"
+                    : "text-green-600"
+              }`}
+            >
+              {soldOut
+                ? "Out of stock"
+                : chosenStock === null
+                  ? "In Stock"
+                  : chosenStock <= 5
+                    ? `Only ${chosenStock} left`
+                    : "In Stock"}
             </span>
           </div>
           {/* Stock */}
@@ -264,7 +314,7 @@ function ProductDetail() {
               </span>
               <button
                 type="button"
-                onClick={() => setQty((q) => Math.min(10, q + 1))}
+                onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
                 className="h-9 w-9 border bg-white border-zinc-300 hover:border-black"
               >
                 +
@@ -278,14 +328,17 @@ function ProductDetail() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-semibold uppercase text-white transition-colors hover:bg-zinc-800"
+              disabled={soldOut}
+              className="flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-semibold uppercase text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Add to cart <i className="ri-arrow-right-line ri-lg"></i>
+              {soldOut ? "Out of stock" : "Add to cart"}{" "}
+              <i className="ri-arrow-right-line ri-lg"></i>
             </button>
             <button
               type="button"
               onClick={handleBuyNow}
-              className="border bg-white border-zinc-300 px-5 py-4 text-[10px] md:text-xs font-semibold uppercase transition-colors hover:border-black/50"
+              disabled={soldOut}
+              className="border bg-white border-zinc-300 px-5 py-4 text-[10px] md:text-xs font-semibold uppercase transition-colors hover:border-black/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Buy now
             </button>

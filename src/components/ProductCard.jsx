@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { formatRupiah } from "../utils/format";
 
 const ProductCard = ({ item, showSwatches = true }) => {
+  const soldOut = item.stock != null && item.stock <= 0;
+
   return (
     <Link to={`/shop/${item.id}`} className="group block">
       <article>
@@ -9,12 +11,19 @@ const ProductCard = ({ item, showSwatches = true }) => {
           <img
             src={item.image}
             alt={item.name}
-            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+            className={`h-full w-full object-contain transition-transform duration-500 group-hover:scale-105 ${soldOut ? "opacity-80" : ""}`}
           />
           {item.badge && (
             <span className="absolute left-3 top-3 bg-zinc-100 px-3 py-1.5 text-[10px] uppercase">
               {item.badge}
             </span>
+          )}
+          {soldOut && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+              <span className="px-3 text-center text-xs font-bold uppercase tracking-wide text-white md:text-sm">
+                Out of stock
+              </span>
+            </div>
           )}
         </div>
 
