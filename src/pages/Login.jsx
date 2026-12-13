@@ -75,11 +75,19 @@ const Login = () => {
           error={errors.password}
         />
 
-        {formError && (
-          <p role="alert" className="text-[10px] md:text-xs text-red-400">
-            {formError}
-          </p>
-        )}
+        <div className="-mt-2 flex items-start justify-between gap-4">
+          {formError && (
+            <p role="alert" className="text-[10px] text-red-400 md:text-xs">
+              {formError}
+            </p>
+          )}
+          <Link
+            to="/forgot-password"
+            className="ml-auto shrink-0 text-[10px] text-zinc-400 underline-offset-4 hover:text-white hover:underline md:text-xs"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         <button
           type="submit"

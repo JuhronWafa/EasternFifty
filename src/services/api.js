@@ -92,3 +92,12 @@ export const getCart = () => request("/cart");
 
 export const saveCart = (items) =>
   request("/cart", { method: "PUT", body: { items } });
+
+export const forgotPassword = (email) =>
+  request("/auth/forgot-password", { method: "POST", body: { email } });
+
+export const resetPassword = ({ token, password }) =>
+  request("/auth/reset-password", {
+    method: "POST",
+    body: { token, password },
+  });
