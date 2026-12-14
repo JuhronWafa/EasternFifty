@@ -1,9 +1,18 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout, { AuthField, PasswordField } from "../components/AuthLayout";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const API_URL = import.meta.env.VITE_API_URL;
+
+const GOOGLE_ERRORS = {
+  google_failed: "Google sign-in failed. Please try again.",
+  google_cancelled: "Google sign-in was cancelled.",
+  google_unverified: "Your Google email isn't verified.",
+  google_unavailable: "Google sign-in isn't available right now.",
+};
 
 const Login = () => {
   const { user, login } = useAuth();
@@ -13,8 +22,10 @@ const Login = () => {
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [params] = useSearchParams();
+  const [formError, setFormError] = useState(
+    GOOGLE_ERRORS[params.get("error")] ?? "",
+  );
   const [loading, setLoading] = useState(false);
 
   //   Sudah login = langsung ke tujuan (juga berlaku setelah login berhasil)
@@ -105,23 +116,15 @@ const Login = () => {
         <span className="h-px flex-1 bg-zinc-800"></span>
       </div>
 
-      {/* Placeholder: login Google butuh backend */}
-      <button
-        type="button"
-        onClick={() => setNotice("Google sign-in is coming soon.")}
+      {/* Button Google */}
+      <a
+        href={`${API_URL}/auth/google?from=${encodeURIComponent(from)}`}
         className="flex w-full items-center justify-center gap-3 border border-zinc-700 px-5 py-4 text-[10px] font-medium uppercase transition-colors hover:bg-zinc-900 md:text-xs"
       >
         <i aria-hidden className="ri-google-fill ri-lg"></i>
         Continue with Google
-      </button>
-      {notice && (
-        <p
-          role="status"
-          className="mt-3 text-center text-[10px] md:text-xs text-zinc-400"
-        >
-          {notice}
-        </p>
-      )}
+      </a>
+      {/* Button Google */}
 
       <hr className="mt-8 border-zinc-800" />
 

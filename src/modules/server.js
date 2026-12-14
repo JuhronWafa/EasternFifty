@@ -13,6 +13,7 @@ import ordersRouter from "./orders/index.js";
 import discountsRouter from "./discounts/index.js";
 import cartRouter from "./cart/index.js";
 import resetRouter from "./auth/reset.js";
+import googleRouter from "./auth/google.js";
 import { startExpiryJob } from "./stock/index.js";
 
 const app = express();
@@ -38,6 +39,7 @@ app.get("/health", async (req, res) => {
 app.use("/products", productsRouter);
 app.use("/auth", authRouter);
 app.use("/auth", resetRouter);
+app.use("/auth", googleRouter);
 app.use("/addresses", addressesRouter);
 app.use("/regions", regionsRouter);
 app.use("/orders", ordersRouter);

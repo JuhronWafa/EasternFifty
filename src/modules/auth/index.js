@@ -25,7 +25,7 @@ const cookieOptions = {
 // Hash palsu: supaya waktu respons login tetap mirip walau email tidak ada
 const DUMMY_HASH = bcrypt.hashSync("dummy-password", BCRYPT_COST);
 
-const toUser = (row) => ({
+export const toUser = (row) => ({
   id: row.id,
   name: row.name,
   email: row.email,
@@ -34,7 +34,7 @@ const toUser = (row) => ({
   since: row.created_at,
 });
 
-const startSession = (res, userId) => {
+export const startSession = (res, userId) => {
   const token = jwt.sign({ sub: userId }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: `${SESSION_DAYS}d`,
@@ -179,10 +179,10 @@ router.post("/login", authLimiter, async (req, res) => {
   const row = rows[0];
   const match = await bcrypt.compare(
     password.slice(0, 72),
-    row ? row.password_hash : DUMMY_HASH,
+    row?.password_hash || DUMMY_HASH,
   );
 
-  if (!row || !match || !row.is_active) {
+  if (!row || !row.password_hash || !match || !row.is_active) {
     return res.status(401).json({ message: "Incorrect email or password." });
   }
 
