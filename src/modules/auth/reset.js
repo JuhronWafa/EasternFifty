@@ -10,8 +10,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOKEN_MINUTES = 60;
 const COOLDOWN_SECONDS = 60;
 
-const hashToken = (token) =>
-  createHash("sha256").update(token).digest("hex");
+const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -119,10 +118,10 @@ router.post("/reset-password", limiter, async (req, res) => {
       return res.status(400).json({ message: INVALID });
     }
 
-    await conn.query("UPDATE users SET password_hash = ? WHERE id = ?", [
-      hash,
-      reset.user_id,
-    ]);
+    await conn.query(
+      "UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?",
+      [hash, reset.user_id],
+    );
     // Semua tautan reset milik akun ini hangus
     await conn.query(
       "UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL",
@@ -130,7 +129,9 @@ router.post("/reset-password", limiter, async (req, res) => {
     );
 
     await conn.commit();
-    res.json({ message: "Your password has been updated. You can sign in now." });
+    res.json({
+      message: "Your password has been updated. You can sign in now.",
+    });
   } catch (err) {
     await conn.rollback();
     throw err;

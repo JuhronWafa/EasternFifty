@@ -34,8 +34,8 @@ export const toUser = (row) => ({
   since: row.created_at,
 });
 
-export const startSession = (res, userId) => {
-  const token = jwt.sign({ sub: userId }, JWT_SECRET, {
+export const startSession = (res, userId, version = 0) => {
+  const token = jwt.sign({ sub: userId, sv: version }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: `${SESSION_DAYS}d`,
   });
@@ -60,10 +60,10 @@ export async function requireAuth(req, res, next) {
   }
 
   const [rows] = await db.query(
-    "SELECT id, name, email, phone, role, created_at FROM users WHERE id = ? AND is_active = 1",
+    "SELECT id, name, email, phone, role, created_at, session_version FROM users WHERE id = ? AND is_active = 1",
     [payload.sub],
   );
-  if (rows.length === 0) {
+  if (rows.length === 0 || (payload.sv ?? 0) !== rows[0].session_version) {
     return res.status(401).json({ message: "Not signed in." });
   }
 
@@ -84,11 +84,12 @@ export async function optionalAuth(req, res, next) {
   }
 
   const [rows] = await db.query(
-    "SELECT id, name, email, phone, role, created_at FROM users WHERE id = ? AND is_active = 1",
+    "SELECT id, name, email, phone, role, created_at, session_version FROM users WHERE id = ? AND is_active = 1",
     [payload.sub],
   );
-  if (rows.length > 0) req.user = toUser(rows[0]);
-  next();
+  if (rows.length > 0 && (payload.sv ?? 0) === rows[0].session_version) {
+    req.user = toUser(rows[0]);
+  }
 }
 
 const authLimiter = rateLimit({
@@ -172,7 +173,7 @@ router.post("/login", authLimiter, async (req, res) => {
   }
 
   const [rows] = await db.query(
-    "SELECT id, name, email, phone, role, created_at, password_hash, is_active FROM users WHERE email = ?",
+    "SELECT id, name, email, phone, role, created_at, password_hash, is_active, session_version FROM users WHERE email = ?",
     [email.trim().toLowerCase()],
   );
 
@@ -186,7 +187,7 @@ router.post("/login", authLimiter, async (req, res) => {
     return res.status(401).json({ message: "Incorrect email or password." });
   }
 
-  startSession(res, row.id);
+  startSession(res, row.id, row.session_version);
   res.json(toUser(row));
 });
 

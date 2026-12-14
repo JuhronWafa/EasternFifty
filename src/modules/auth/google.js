@@ -97,26 +97,31 @@ router.get("/google/callback", limiter, async (req, res) => {
 
     // 1. Sudah pernah masuk dengan Google
     let [rows] = await db.query(
-      "SELECT id, is_active FROM users WHERE google_id = ?",
+      "SELECT id, is_active, session_version FROM users WHERE google_id = ?",
       [profile.sub],
     );
     let user = rows[0];
 
-    // 2. Email sudah terdaftar: sambungkan ke akun itu
+    // 2. Email sudah terdaftar tapi belum tersambung ke Google.
+    // Toko tidak pernah memverifikasi email akun ini, jadi password lamanya
+    // dihapus dan semua sesi lama dihanguskan: siapa pun yang membuat akun itu
+    // lebih dulu kehilangan aksesnya. Pemilik email asli masuk lewat Google.
     if (!user) {
       [rows] = await db.query(
-        "SELECT id, is_active, google_id FROM users WHERE email = ?",
+        "SELECT id, is_active, google_id, session_version FROM users WHERE email = ?",
         [email],
       );
       user = rows[0];
       if (user) {
-        if (user.google_id && user.google_id !== profile.sub) {
-          return fail("google_failed");
-        }
-        await db.query("UPDATE users SET google_id = ? WHERE id = ?", [
-          profile.sub,
-          user.id,
-        ]);
+        if (!user.is_active || user.google_id) return fail("google_failed");
+        await db.query(
+          `UPDATE users
+           SET google_id = ?, password_hash = NULL,
+               session_version = session_version + 1
+           WHERE id = ?`,
+          [profile.sub, user.id],
+        );
+        user.session_version += 1;
       }
     }
 
@@ -127,12 +132,12 @@ router.get("/google/callback", limiter, async (req, res) => {
         "INSERT INTO users (name, email, google_id) VALUES (?, ?, ?)",
         [name, email, profile.sub],
       );
-      user = { id: result.insertId, is_active: 1 };
+      user = { id: result.insertId, is_active: 1, session_version: 0 };
     }
 
     if (!user.is_active) return fail("google_failed");
 
-    startSession(res, user.id);
+    startSession(res, user.id, user.session_version);
     res.redirect(`${appUrl()}${saved.from}`);
   } catch (err) {
     console.error("Google login failed:", err);
