@@ -4,6 +4,7 @@ import { useCart } from "../context/CartContext";
 import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
 import { FREE_SHIPPING_FROM, calcTotals } from "../shared/pricing.js";
+import { useDiscount } from "../hooks/useDiscount";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
 const MAX_QTY = 10;
@@ -57,9 +58,10 @@ const EmptyCart = () => (
 const Cart = () => {
   const { items, updateItem, removeItem } = useCart();
 
-  const [showCode, setShowCode] = useState(false);
-  const [code, setCode] = useState("");
-  const [applied, setApplied] = useState(null);
+  const { applied, apply, remove } = useDiscount();
+
+  const [showCode, setShowCode] = useState(() => applied !== null);
+  const [code, setCode] = useState(() => applied?.code ?? "");
   const [checking, setChecking] = useState(false);
   const appliedCode = applied?.code ?? null;
   const [codeError, setCodeError] = useState("");
@@ -85,13 +87,18 @@ const Cart = () => {
     setChecking(true);
     setCodeError("");
     try {
-      setApplied(await api.validateDiscount(code));
+      apply(await api.validateDiscount(code));
     } catch (err) {
-      setApplied(null);
       setCodeError(err.message);
     } finally {
       setChecking(false);
     }
+  };
+
+  const removeCode = () => {
+    remove();
+    setCode("");
+    setCodeError("");
   };
 
   return (
@@ -331,10 +338,6 @@ const Cart = () => {
 
             <Link
               to="/checkout"
-              state={{
-                discountCode: appliedCode,
-                discountPercent: applied?.percent ?? 0,
-              }}
               className="mt-8 flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
             >
               Checkout
@@ -392,7 +395,14 @@ const Cart = () => {
               )}
               {appliedCode && showCode && (
                 <p className="mt-2 text-[10px] md:text-xs text-green-600">
-                  Code {appliedCode} applied.
+                  Code {appliedCode} applied.{" "}
+                  <button
+                    type="button"
+                    onClick={removeCode}
+                    className="text-zinc-500 underline underline-offset-4 hover:text-black"
+                  >
+                    Remove
+                  </button>
                 </p>
               )}
             </div>

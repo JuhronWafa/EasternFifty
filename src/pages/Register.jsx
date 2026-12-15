@@ -5,6 +5,8 @@ import AuthLayout, { AuthField, PasswordField } from "../components/AuthLayout";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 const Register = () => {
   const { user, register } = useAuth();
   const { state } = useLocation();
@@ -18,7 +20,6 @@ const Register = () => {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
 
   // Setelah daftar berhasil, user otomatis login lalu diarahkan ke tujuan
@@ -125,23 +126,13 @@ const Register = () => {
         <span className="h-px flex-1 bg-zinc-800"></span>
       </div>
 
-      {/* Placeholder: login Google butuh backend */}
-      <button
-        type="button"
-        onClick={() => setNotice("Google sign-in is coming soon.")}
+      <a
+        href={`${API_URL}/auth/google?from=${encodeURIComponent(from)}`}
         className="flex w-full items-center justify-center gap-3 border border-zinc-700 px-5 py-3 text-[10px] font-medium uppercase transition-colors hover:bg-zinc-900 md:text-xs"
       >
         <i aria-hidden className="ri-google-fill ri-lg"></i>
         Continue with Google
-      </button>
-      {notice && (
-        <p
-          role="status"
-          className="mt-3 text-center text-[10px] md:text-xs text-zinc-400"
-        >
-          {notice}
-        </p>
-      )}
+      </a>
 
       <hr className="mt-5 border-zinc-800" />
 

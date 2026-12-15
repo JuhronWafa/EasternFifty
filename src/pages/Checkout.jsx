@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useDiscount, clearDiscount } from "../hooks/useDiscount";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import * as api from "../services/api";
@@ -163,7 +164,7 @@ const Checkout = () => {
   const { items, clearCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const { applied } = useDiscount();
   const placed = useRef(false);
   // true kalau pembeli sudah mengisi atau memilih alamat sendiri, supaya
   // alamat default yang datang belakangan tidak menimpa isiannya
@@ -216,8 +217,8 @@ const Checkout = () => {
     return <Navigate to="/cart" replace />;
   }
 
-  const discountCode = state?.discountCode ?? null;
-  const percent = discountCode ? Number(state?.discountPercent) || 0 : 0;
+  const discountCode = applied?.code ?? null;
+  const percent = applied?.percent ?? 0;
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
@@ -311,6 +312,7 @@ const Checkout = () => {
       } catch {}
 
       placed.current = true;
+      clearDiscount();
       clearCart();
       navigate("/order-success", { replace: true, state: { order } });
     } catch (err) {
