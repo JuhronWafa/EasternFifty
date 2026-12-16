@@ -33,6 +33,8 @@ export const clearDiscount = () => {
 // Kode diskon yang sudah di-Apply: tahan refresh, dan diperiksa ulang ke server
 export function useDiscount() {
   const [applied, setApplied] = useState(read);
+  // Kode yang baru saja dinyatakan tidak valid oleh server
+  const [expired, setExpired] = useState(null);
 
   useEffect(() => {
     const saved = read();
@@ -51,8 +53,10 @@ export function useDiscount() {
         // Hanya hapus kalau server bilang kodenya tidak valid.
         // Gangguan jaringan atau batas permintaan tidak menghapus apa pun.
         if (cancelled || err.status !== 404) return;
+        if (read()?.code !== saved.code) return;
         clearDiscount();
         setApplied(null);
+        setExpired(saved.code);
       });
 
     return () => {
@@ -63,12 +67,14 @@ export function useDiscount() {
   const apply = (found) => {
     write(found);
     setApplied(found);
+    setExpired(null);
   };
 
   const remove = () => {
     clearDiscount();
     setApplied(null);
+    setExpired(null);
   };
 
-  return { applied, apply, remove };
+  return { applied, expired, apply, remove };
 }

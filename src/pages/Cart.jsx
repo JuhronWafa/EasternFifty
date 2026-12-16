@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import * as api from "../services/api";
@@ -58,13 +58,21 @@ const EmptyCart = () => (
 const Cart = () => {
   const { items, updateItem, removeItem } = useCart();
 
-  const { applied, apply, remove } = useDiscount();
+  const { applied, expired, apply, remove } = useDiscount();
 
   const [showCode, setShowCode] = useState(() => applied !== null);
   const [code, setCode] = useState(() => applied?.code ?? "");
   const [checking, setChecking] = useState(false);
   const appliedCode = applied?.code ?? null;
   const [codeError, setCodeError] = useState("");
+
+  // Kode yang tersimpan ternyata sudah tidak valid: kosongkan input dan beri tahu
+  useEffect(() => {
+    if (!expired) return;
+    setCode("");
+    setCodeError(`The code ${expired} is no longer valid.`);
+    setShowCode(true);
+  }, [expired]);
 
   if (items.length === 0) return <EmptyCart />;
 

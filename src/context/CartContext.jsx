@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { getCart, saveCart } from "../services/api";
+import { clearDiscount } from "../hooks/useDiscount";
 
 const CartContext = createContext(null);
 const STORAGE_KEY = "ef-cart";
@@ -88,6 +89,7 @@ export const CartProvider = ({ children }) => {
       if (owner.current !== null) {
         owner.current = null;
         writeOwner(null);
+        clearDiscount();
         setItems([]);
       }
       return;
@@ -104,9 +106,7 @@ export const CartProvider = ({ children }) => {
         const guest = owner.current === null ? itemsRef.current : [];
         const server = await getCart();
         const result =
-          guest.length > 0
-            ? await saveCart(mergeLines(server, guest))
-            : server;
+          guest.length > 0 ? await saveCart(mergeLines(server, guest)) : server;
 
         skipSave.current = true; // hasil dari server tidak perlu dikirim balik
         owner.current = String(userId);

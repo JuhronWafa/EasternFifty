@@ -25,6 +25,7 @@ export async function findDiscount(conn, code) {
 const validateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many attempts. Try again later." },
