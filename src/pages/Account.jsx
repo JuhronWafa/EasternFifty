@@ -613,7 +613,7 @@ const AccountContent = ({ user }) => {
       <button
         type="button"
         onClick={signOut}
-        className="mt-4 inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs lg:hidden"
+        className="mt-4 inline-flex items-center gap-1 text-[10px] font-medium uppercase transition-colors hover:text-red-600 md:text-xs lg:hidden"
       >
         <i aria-hidden className="ri-logout-box-line text-sm leading-none"></i>{" "}
         Sign out
@@ -653,7 +653,7 @@ const AccountContent = ({ user }) => {
           <button
             type="button"
             onClick={signOut}
-            className="hidden items-center gap-1 text-[10px] uppercase hover:opacity-60 md:text-xs lg:mt-6 lg:inline-flex"
+            className="hidden items-center gap-1 text-[10px] uppercase transition-colors hover:text-red-600 md:text-xs lg:mt-6 lg:inline-flex"
           >
             <i
               aria-hidden

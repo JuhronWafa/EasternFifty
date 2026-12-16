@@ -177,7 +177,7 @@ const Cart = () => {
                   <button
                     type="button"
                     onClick={() => removeItem(item.lineId)}
-                    className="mt-8 col-start-1 row-start-2 self-start justify-self-center whitespace-nowrap text-[10px] text-zinc-500 underline-offset-4 hover:text-red-600 md:hidden"
+                    className="mt-8 col-start-1 row-start-2 self-start justify-self-center whitespace-nowrap text-[10px] text-zinc-500 hover:text-red-600 md:hidden"
                   >
                     Remove <i className="ri-delete-bin-line ri-lg"></i>
                   </button>
@@ -375,19 +375,36 @@ const Cart = () => {
 
               {showCode && (
                 <form onSubmit={applyCode} className="mt-4 flex gap-2">
-                  <input
-                    type="text"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="Enter Code"
-                    aria-label="Discount code"
-                    disabled={!!appliedCode}
-                    className="min-w-0 flex-1 border border-zinc-300 bg-white px-3 py-2.5 text-[10px] md:text-xs uppercase outline-none placeholder:normal-case placeholder:text-zinc-400 focus:border-black"
-                  />
+                  <div className="relative min-w-0 flex-1">
+                    <input
+                      type="text"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      placeholder="Enter Code"
+                      aria-label="Discount code"
+                      disabled={!!appliedCode}
+                      className={`w-full border border-zinc-300 bg-white py-2.5 pl-3 text-[10px] md:text-xs uppercase outline-none placeholder:normal-case placeholder:text-zinc-400 focus:border-black ${
+                        appliedCode ? "pr-10" : "pr-3"
+                      }`}
+                    />
+                    {appliedCode && (
+                      <button
+                        type="button"
+                        onClick={removeCode}
+                        aria-label="Remove discount code"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors hover:text-red-600"
+                      >
+                        <i
+                          aria-hidden
+                          className="ri-delete-bin-line text-base leading-none"
+                        ></i>
+                      </button>
+                    )}
+                  </div>
                   <button
                     type="submit"
                     disabled={!!appliedCode || checking}
-                    className="bg-black px-5 text-[10px] md:text-xs font-medium uppercase text-white transition-color hover:opacity-60"
+                    className="bg-black px-5 text-[10px] md:text-xs font-medium uppercase text-white transition-color hover:opacity-60 disabled:opacity-40"
                   >
                     {checking ? "..." : "Apply"}
                   </button>
@@ -403,14 +420,7 @@ const Cart = () => {
               )}
               {appliedCode && showCode && (
                 <p className="mt-2 text-[10px] md:text-xs text-green-600">
-                  Code {appliedCode} applied.{" "}
-                  <button
-                    type="button"
-                    onClick={removeCode}
-                    className="text-zinc-500 underline underline-offset-4 hover:text-black"
-                  >
-                    Remove
-                  </button>
+                  Code {appliedCode} applied.
                 </p>
               )}
             </div>

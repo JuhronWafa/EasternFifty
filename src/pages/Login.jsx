@@ -70,7 +70,7 @@ const Login = () => {
           name="email"
           type="email"
           inputMode="email"
-          autoComplete="email"
+          autoComplete="new-email"
           placeholder="your@email.com"
           value={form.email}
           onChange={change}
@@ -79,7 +79,7 @@ const Login = () => {
         <PasswordField
           label="Password"
           name="password"
-          autoComplete="current-password"
+          autoComplete="new-password"
           placeholder="Your password"
           value={form.password}
           onChange={change}
