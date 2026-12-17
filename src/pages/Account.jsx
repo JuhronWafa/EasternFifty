@@ -646,6 +646,21 @@ const AccountContent = ({ user }) => {
                 </li>
               );
             })}
+
+            {user.role === "admin" && (
+              <li className="shrink-0">
+                <Link
+                  to="/admin"
+                  className="flex w-full items-center justify-between whitespace-nowrap bg-black px-3 py-2 text-left text-xs text-white transition-colors hover:bg-zinc-800 md:px-4 md:py-3"
+                >
+                  Admin panel
+                  <i
+                    aria-hidden
+                    className="ri-arrow-right-up-line ri-lg hidden lg:inline"
+                  ></i>
+                </Link>
+              </li>
+            )}
           </ul>
 
           <hr className="mt-6 hidden border-zinc-300 lg:block" />
