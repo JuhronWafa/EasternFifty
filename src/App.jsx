@@ -180,6 +180,16 @@ function App() {
               }
             />
             <Route
+              path="settings"
+              element={
+                <AdminPlaceholder
+                  section="Settings"
+                  title="Admin settings."
+                  subtitle="Manage your admin profile, store information and website settings."
+                />
+              }
+            />
+            <Route
               path="*"
               element={
                 <AdminPlaceholder
