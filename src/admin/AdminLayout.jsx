@@ -38,9 +38,17 @@ const Sidebar = ({ summary, onSignOut }) => {
   return (
     <div className="flex h-full flex-col bg-neutral-900 text-white">
       <div className="px-6 py-6">
-        <p className="font-anton text-2xl uppercase leading-none">
-          Eastern Fifty
-        </p>
+        <div className="logo flex items-center gap-x-2">
+          <img
+            src="/assets/Macan.png"
+            alt="Logo Eastern Fifty"
+            className="h-8 w-auto shrink-0"
+          />
+          <h1 className="whitespace-nowrap font-lokal text-3xl font-medium leading-none text-white">
+            Eastern Fifty
+          </h1>
+          <sup className="-ml-2 shrink-0 align-top text-xs leading-none">®</sup>
+        </div>
         <span className="mt-2 inline-block bg-gray-500 px-2 py-1 text-[10px] font-medium uppercase leading-none">
           Admin
         </span>
@@ -188,7 +196,7 @@ const AdminLayout = () => {
   });
 
   return (
-    <div className="min-h-screen bg-stone-100 text-black lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-stone-100 text-black lg:grid lg:grid-cols-[288px_minmax(0,1fr)]">
       {/* Sidebar desktop */}
       <aside className="hidden lg:block">
         <div className="sticky top-0 h-screen">
@@ -197,6 +205,13 @@ const AdminLayout = () => {
       </aside>
 
       <div className="min-w-0">
+        {/* Bar hitam, hanya selebar kolom konten */}
+        <div className="bg-black py-1 text-center text-white">
+          <p className="font-montserrat text-xs font-medium md:text-sm">
+            Kandangan Boys 1950 | +64294 Krue
+          </p>
+        </div>
+
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-200 bg-stone-100 px-4 py-3 md:px-10">
           <button
             type="button"
@@ -207,14 +222,21 @@ const AdminLayout = () => {
           >
             <i aria-hidden className="ri-menu-line text-xl leading-none"></i>
           </button>
-          <p className="font-anton text-lg uppercase leading-none lg:hidden">
-            Eastern Fifty
-          </p>
-
+          <div className="logo flex items-center gap-x-2 lg:hidden">
+            <img
+              src="/assets/Macan.png"
+              alt="Logo Eastern Fifty"
+              className="h-8 w-auto shrink-0"
+            />
+            <p className="font-lokal text-3xl font-medium leading-none text-black">
+              Eastern Fifty
+            </p>
+            <sup className="-ml-2 align-top text-[10px] leading-none">®</sup>
+          </div>
           <form
             onSubmit={search}
             role="search"
-            className="relative hidden max-w-md flex-1 md:block"
+            className="relative hidden max-w-md flex-1 lg:block"
           >
             <i
               aria-hidden
@@ -226,7 +248,7 @@ const AdminLayout = () => {
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search orders"
               placeholder="Search orders by number or email..."
-              className="w-full border border-zinc-300 bg-white py-2.5 pl-11 pr-4 text-xs text-black outline-none placeholder:text-zinc-400 focus:border-black md:text-sm"
+              className="w-full border border-zinc-300 bg-white py-2.5 pl-11 pr-4 text-sm text-black outline-none placeholder:text-zinc-400 focus:border-black"
             />
           </form>
 
@@ -276,7 +298,7 @@ const AdminLayout = () => {
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/50"
           ></button>
-          <div className="relative h-full w-64 max-w-[80%]">
+          <div className="relative h-full w-72 max-w-[85%]">
             <Sidebar summary={summary} onSignOut={signOut} />
           </div>
         </div>
