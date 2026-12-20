@@ -20,6 +20,7 @@ import AdminRoute from "./admin/AdminRoute.jsx";
 import AdminLayout from "./admin/AdminLayout.jsx";
 import AdminDashboard from "./admin/pages/AdminDashboard.jsx";
 import AdminPlaceholder from "./admin/pages/AdminPlaceholder.jsx";
+import AdminOrders from "./admin/pages/AdminOrders.jsx";
 
 const AUTH_PAGES = [
   "/login",
@@ -149,16 +150,7 @@ function App() {
                 />
               }
             />
-            <Route
-              path="orders"
-              element={
-                <AdminPlaceholder
-                  section="Orders"
-                  title="Matchday orders."
-                  subtitle="View customer orders, check payments and update progress."
-                />
-              }
-            />
+            <Route path="orders" element={<AdminOrders />} />
             <Route
               path="inventory"
               element={
