@@ -3,6 +3,7 @@
 // Saat backend admin siap: ubah USE_MOCK ke false (endpoint ada di kontrak).
 import { request } from "./api";
 import * as mock from "./adminMock";
+import * as mockProducts from "./adminMockProducts";
 
 export const USE_MOCK = true;
 
@@ -18,19 +19,27 @@ export async function getDashboardSummary() {
     await wait();
     return {
       ...mock.mockOrderSummary(),
-      lowStockCount: 4,
+      lowStockCount: mockProducts.mockLowStockCount(LOW_STOCK_LIMIT),
       lowStockLimit: LOW_STOCK_LIMIT,
     };
   }
   return request("/admin/dashboard");
 }
 
-export async function listOrders({ status = "", q = "", page = 1, pageSize = 10 } = {}) {
+export async function listOrders({
+  status = "",
+  q = "",
+  page = 1,
+  pageSize = 10,
+} = {}) {
   if (USE_MOCK) {
     await wait();
     return mock.mockListOrders({ status, q, page, pageSize });
   }
-  const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  const qs = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
   if (status) qs.set("status", status);
   if (q) qs.set("q", q);
   return request(`/admin/orders?${qs}`);
@@ -73,5 +82,44 @@ export async function updateOrderShipping(number, body) {
   return request(`/admin/orders/${encodeURIComponent(number)}/shipping`, {
     method: "PUT",
     body,
+  });
+}
+
+export async function listStock({
+  q = "",
+  category = "",
+  level = "",
+  page = 1,
+  pageSize = 10,
+} = {}) {
+  if (USE_MOCK) {
+    await wait();
+    return mockProducts.mockListStock(
+      { q, category, level, page, pageSize },
+      LOW_STOCK_LIMIT,
+    );
+  }
+  const qs = new URLSearchParams({
+    page: String(page),
+    pageSize: string(pageSize),
+  });
+  if (q) qs.set("q", q);
+  if (category) qs.set("category", category);
+  if (level) qs.set("level", level);
+  return request(`admin/stock?${qs}`);
+}
+
+export async function updateStock(productId, stockBySize) {
+  if (USE_MOCK) {
+    await wait(300);
+    return mockProducts.mockUpdateStock(
+      productId,
+      stockBySize,
+      LOW_STOCK_LIMIT,
+    );
+  }
+  return request(`/admin/products/${encodeURIComponent(productId)}/stock`, {
+    method: "PUT",
+    body: { stockBySize },
   });
 }

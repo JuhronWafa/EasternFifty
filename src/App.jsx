@@ -21,6 +21,7 @@ import AdminLayout from "./admin/AdminLayout.jsx";
 import AdminDashboard from "./admin/pages/AdminDashboard.jsx";
 import AdminPlaceholder from "./admin/pages/AdminPlaceholder.jsx";
 import AdminOrders from "./admin/pages/AdminOrders.jsx";
+import AdminInventory from "./admin/pages/AdminInventory.jsx";
 
 const AUTH_PAGES = [
   "/login",
@@ -151,16 +152,7 @@ function App() {
               }
             />
             <Route path="orders" element={<AdminOrders />} />
-            <Route
-              path="inventory"
-              element={
-                <AdminPlaceholder
-                  section="Inventory"
-                  title="Stock on the bench."
-                  subtitle="Monitor stock levels by size and spot low-stock products."
-                />
-              }
-            />
+            <Route path="inventory" element={<AdminInventory />} />
             <Route
               path="discounts"
               element={

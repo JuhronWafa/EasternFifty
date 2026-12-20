@@ -284,7 +284,7 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main className="px-6 py-8 md:px-10">
+        <main className="px-6 py-6 md:px-10">
           <Outlet context={{ summary, summaryError, reloadSummary }} />
         </main>
       </div>

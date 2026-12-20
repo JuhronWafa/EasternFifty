@@ -8,6 +8,7 @@ import OrderPanel from "../OrderPanel";
 import StatCard from "../StatCard";
 import StatusBadge from "../StatusBadge";
 import { STATUSES, STATUS_LABEL, fmtShort } from "../orderStatus";
+import Pagination from "../Pagination";
 
 const PAGE_SIZE = 10;
 const COLS = "md:grid-cols-[130px_minmax(0,1fr)_95px_130px]";
