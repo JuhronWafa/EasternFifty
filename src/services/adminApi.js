@@ -101,12 +101,12 @@ export async function listStock({
   }
   const qs = new URLSearchParams({
     page: String(page),
-    pageSize: string(pageSize),
+    pageSize: String(pageSize),
   });
   if (q) qs.set("q", q);
   if (category) qs.set("category", category);
   if (level) qs.set("level", level);
-  return request(`admin/stock?${qs}`);
+  return request(`/admin/stock?${qs}`);
 }
 
 export async function updateStock(productId, stockBySize) {
