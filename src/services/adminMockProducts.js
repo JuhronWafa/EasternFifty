@@ -2,7 +2,7 @@
 // Data tersimpan di memori: berubah saat kamu klik, kembali semula saat refresh.
 // stockBySize memakai kunci ukuran apa adanya. Produk tanpa ukuran memakai kunci "-".
 
-let products = [
+export const products = [
   {
     id: 1,
     name: "Eastern Home Jersey 26",

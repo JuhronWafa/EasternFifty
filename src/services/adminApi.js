@@ -4,6 +4,7 @@
 import { request } from "./api";
 import * as mock from "./adminMock";
 import * as mockProducts from "./adminMockProducts";
+import * as mockCatalog from "./adminMockCatalog";
 
 export const USE_MOCK = true;
 
@@ -121,5 +122,58 @@ export async function updateStock(productId, stockBySize) {
   return request(`/admin/products/${encodeURIComponent(productId)}/stock`, {
     method: "PUT",
     body: { stockBySize },
+  });
+}
+
+export async function listProducts({
+  q = "",
+  category = "",
+  status = "",
+  sort = "",
+  page = 1,
+  pageSize = 10,
+} = {}) {
+  if (USE_MOCK) {
+    await wait();
+    return mockCatalog.mockListProducts(
+      { q, category, status, sort, page, pageSize },
+      LOW_STOCK_LIMIT,
+    );
+  }
+  const qs = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+  if (q) qs.set("q", q);
+  if (category) qs.set("category", category);
+  if (status) qs.set("status", status);
+  if (sort) qs.set("sort", sort);
+  return request(`/admin/products?${qs}`);
+}
+
+export async function getProducts(id) {
+  if (USE_MOCK) {
+    await wait(200);
+    return mockCatalog.mockGetProduct(id, LOW_STOCK_LIMIT);
+  }
+  return request(`/admin/products/${encodeURIComponent(id)}`);
+}
+
+export async function getProducts(data) {
+  if (USE_MOCK) {
+    await wait(300);
+    return mockCatalog.mockCreateProduct(data, LOW_STOCK_LIMIT);
+  }
+  return request("/admin/products", { method: "POST", body: data });
+}
+
+export async function updateProduct(id, data) {
+  if (USE_MOCK) {
+    await wait(300);
+    return mockCatalog.mockUpdateProduct(id, data, LOW_STOCK_LIMIT);
+  }
+  return request(`/admin/products/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: data,
   });
 }

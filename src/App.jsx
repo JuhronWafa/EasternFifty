@@ -22,6 +22,7 @@ import AdminDashboard from "./admin/pages/AdminDashboard.jsx";
 import AdminPlaceholder from "./admin/pages/AdminPlaceholder.jsx";
 import AdminOrders from "./admin/pages/AdminOrders.jsx";
 import AdminInventory from "./admin/pages/AdminInventory.jsx";
+import AdminProducts from "./admin/pages/AdminProducts.jsx";
 
 const AUTH_PAGES = [
   "/login",
@@ -141,16 +142,7 @@ function App() {
             }
           >
             <Route index element={<AdminDashboard />} />
-            <Route
-              path="products"
-              element={
-                <AdminPlaceholder
-                  section="Products"
-                  title="The everyday rotation."
-                  subtitle="Manage prices, sizes and availability."
-                />
-              }
-            />
+            <Route path="products" element={<AdminProducts />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="inventory" element={<AdminInventory />} />
             <Route
