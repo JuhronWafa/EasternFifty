@@ -151,7 +151,7 @@ export async function listProducts({
   return request(`/admin/products?${qs}`);
 }
 
-export async function getProducts(id) {
+export async function getProduct(id) {
   if (USE_MOCK) {
     await wait(200);
     return mockCatalog.mockGetProduct(id, LOW_STOCK_LIMIT);
@@ -159,7 +159,7 @@ export async function getProducts(id) {
   return request(`/admin/products/${encodeURIComponent(id)}`);
 }
 
-export async function getProducts(data) {
+export async function createProduct(data) {
   if (USE_MOCK) {
     await wait(300);
     return mockCatalog.mockCreateProduct(data, LOW_STOCK_LIMIT);
