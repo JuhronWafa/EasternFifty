@@ -5,6 +5,7 @@ import { request } from "./api";
 import * as mock from "./adminMock";
 import * as mockProducts from "./adminMockProducts";
 import * as mockCatalog from "./adminMockCatalog";
+import * as mockDiscounts from "./adminMockDiscounts";
 
 export const USE_MOCK = true;
 
@@ -173,6 +174,33 @@ export async function updateProduct(id, data) {
     return mockCatalog.mockUpdateProduct(id, data, LOW_STOCK_LIMIT);
   }
   return request(`/admin/products/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: data,
+  });
+}
+
+export async function listDiscounts() {
+  if (USE_MOCK) {
+    await wait();
+    return mockDiscounts.mockListDiscounts();
+  }
+  return request("/admin/discounts");
+}
+
+export async function createDiscount(data) {
+  if (USE_MOCK) {
+    await wait(300);
+    return mockDiscounts.mockCreateDiscount(data);
+  }
+  return request("/admin/discounts", { method: "POST", body: data });
+}
+
+export async function updateDiscount(id, data) {
+  if (USE_MOCK) {
+    await wait(300);
+    return mockDiscounts.mockUpdateDiscount(id, data);
+  }
+  return request(`/admin/discounts/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: data,
   });

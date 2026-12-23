@@ -1,7 +1,8 @@
-// data contoh kode diskon untuk halaman admin (hanya saat USE_MOCK = true)
-// data tersimpan di memori: berubah saat kamu klik, kembali semua saat refresh
+// Data contoh kode diskon untuk halaman admin (hanya saat USE_MOCK = true).
+// Data tersimpan di memori: berubah saat kamu klik, kembali semula saat refresh.
 
-const daysAgo = (d) => new Date(Date.now() - d * 3600 * 1000).toISOString();
+const daysAgo = (d) =>
+  new Date(Date.now() - d * 24 * 3600 * 1000).toISOString();
 
 let discounts = [
   {
@@ -45,7 +46,7 @@ const checkPercent = (percent) => {
   }
 };
 
-export function mockListDiscount() {
+export function mockListDiscounts() {
   return clone({ items: [...discounts].sort((a, b) => b.id - a.id) });
 }
 
@@ -58,7 +59,7 @@ export function mockCreateDiscount({ code, percent, active } = {}) {
   }
   checkPercent(percent);
   if (discounts.some((d) => d.code === c)) {
-    fail("Fail code already exists.", 409);
+    fail("This code already exists.", 409);
   }
   const item = {
     id: nextId++,
@@ -72,7 +73,7 @@ export function mockCreateDiscount({ code, percent, active } = {}) {
   return clone(item);
 }
 
-// kode tidak bisa diubah setelah dibuat, hanya persen dan status aktif
+// Kode tidak bisa diubah setelah dibuat, hanya persen dan status aktif
 export function mockUpdateDiscount(id, { percent, active } = {}) {
   const item =
     discounts.find((d) => d.id === Number(id)) ??

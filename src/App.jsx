@@ -23,6 +23,7 @@ import AdminPlaceholder from "./admin/pages/AdminPlaceholder.jsx";
 import AdminOrders from "./admin/pages/AdminOrders.jsx";
 import AdminInventory from "./admin/pages/AdminInventory.jsx";
 import AdminProducts from "./admin/pages/AdminProducts.jsx";
+import AdminDiscounts from "./admin/pages/AdminDiscounts.jsx";
 
 const AUTH_PAGES = [
   "/login",
@@ -145,16 +146,7 @@ function App() {
             <Route path="products" element={<AdminProducts />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="inventory" element={<AdminInventory />} />
-            <Route
-              path="discounts"
-              element={
-                <AdminPlaceholder
-                  section="Discounts"
-                  title="Discount codes."
-                  subtitle="Create and manage discount codes."
-                />
-              }
-            />
+            <Route path="discounts" element={<AdminDiscounts />} />
             <Route
               path="settings"
               element={
