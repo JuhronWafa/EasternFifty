@@ -7,12 +7,20 @@ const labelCls =
 const fieldCls =
   "mt-2 w-full border border-zinc-300 bg-white px-3 py-2.5 text-xs text-black outline-none transition-colors placeholder:text-zinc-400 focus:border-black disabled:bg-zinc-100 disabled:text-zinc-500 md:text-sm";
 
+// ISO jadi "YYYY-MM-DD" untuk kolom tanggal
+const toDateInput = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 // id = "new" untuk kode baru. item = kode yang diedit (dari daftar).
 const DiscountForm = ({ id, item, onBack, onSaved }) => {
   const isNew = id === "new";
   const [code, setCode] = useState(item?.code ?? "");
   const [percent, setPercent] = useState(item ? String(item.percent) : "");
   const [active, setActive] = useState(item?.active ?? true);
+  const [expires, setExpires] = useState(toDateInput(item?.expiresAt));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -44,12 +52,14 @@ const DiscountForm = ({ id, item, onBack, onSaved }) => {
           code,
           percent: n,
           active,
+          expiresAt: expires || null,
         });
         onSaved(created, true);
       } else {
         const updated = await adminApi.updateDiscount(id, {
           percent: n,
           active,
+          expiresAt: expires || null,
         });
         setSaved(true);
         onSaved(updated, false);
@@ -158,6 +168,28 @@ const DiscountForm = ({ id, item, onBack, onSaved }) => {
               </p>
             )
           )}
+        </div>
+
+        <div>
+          <label htmlFor="df-expires" className={labelCls}>
+            Expires on
+          </label>
+          <input
+            id="df-expires"
+            type="date"
+            value={expires}
+            disabled={saving}
+            onChange={(e) => {
+              setExpires(e.target.value);
+              setSaved(false);
+              setFormError("");
+            }}
+            className={fieldCls}
+          />
+          <p className="mt-1 text-[10px] text-zinc-500">
+            Optional. The code works until the end of this day. Leave empty for
+            no expiry.
+          </p>
         </div>
 
         <div className="flex items-center justify-between gap-4 border-t border-zinc-200 pt-4">

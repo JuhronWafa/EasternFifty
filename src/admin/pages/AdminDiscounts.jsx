@@ -5,6 +5,7 @@ import { USE_MOCK } from "../../services/adminApi";
 import AdminPageHeader from "../AdminPageHeader";
 import DiscountForm from "../DiscountForm";
 import StatCard from "../StatCard";
+import { fmtDate } from "../orderStatus";
 
 const COLS = "md:grid-cols-[minmax(0,1fr)_90px_90px_100px]";
 
@@ -13,6 +14,19 @@ const TABS = [
   { id: "active", label: "Active" },
   { id: "inactive", label: "Inactive" },
 ];
+
+const statusOf = (d) =>
+  !d.active
+    ? "inactive"
+    : d.expiresAt && new Date(d.expiresAt) < new Date()
+      ? "expired"
+      : "active";
+
+const STATUS_PILL = {
+  active: ["Active", "bg-green-100 text-green-800"],
+  inactive: ["Inactive", "bg-zinc-200 text-zinc-600"],
+  expired: ["Expired", "bg-red-100 text-red-700"],
+};
 
 const AdminDiscounts = () => {
   const [params, setParams] = useSearchParams();
@@ -71,11 +85,14 @@ const AdminDiscounts = () => {
     }
   };
 
-  const activeCount = items?.filter((d) => d.active).length ?? 0;
+  const activeCount =
+    items?.filter((d) => statusOf(d) === "active").length ?? 0;
   const inactiveCount = (items?.length ?? 0) - activeCount;
   const totalUses = items?.reduce((s, d) => s + d.usedCount, 0) ?? 0;
   const shown = (items ?? []).filter(
-    (d) => !tab || (tab === "active" ? d.active : !d.active),
+    (d) =>
+      !tab ||
+      (tab === "active" ? statusOf(d) === "active" : statusOf(d) !== "active"),
   );
   const selectedItem = items?.find((d) => String(d.id) === selected);
   const counts = {
@@ -121,7 +138,7 @@ const AdminDiscounts = () => {
             icon="ri-pause-circle-line"
             loading={!items}
             value={inactiveCount}
-            note="Switched off"
+            note="Switched off or expired"
           />
           <StatCard
             label="Times used"
@@ -207,8 +224,15 @@ const AdminDiscounts = () => {
                       }
                       className={`grid w-full grid-cols-2 items-center gap-x-3 gap-y-2 border-b border-zinc-200 px-4 py-4 text-left transition-colors hover:bg-zinc-100 ${COLS} ${selected === String(d.id) ? "bg-zinc-100" : ""}`}
                     >
-                      <span className="order-1 truncate text-xs font-medium md:text-sm">
-                        {d.code}
+                      <span className="order-1 min-w-0">
+                        <span className="block truncate text-xs font-medium md:text-sm">
+                          {d.code}
+                        </span>
+                        {d.expiresAt && (
+                          <span className="mt-0.5 block text-[10px] text-zinc-500">
+                            Expires {fmtDate(d.expiresAt)}
+                          </span>
+                        )}
                       </span>
                       <span className="order-3 text-xs md:order-2">
                         {d.percent}% off
@@ -218,13 +242,13 @@ const AdminDiscounts = () => {
                       </span>
                       <span className="order-2 justify-self-end md:order-4 md:justify-self-start">
                         <span
-                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium ${d.active ? "bg-green-100 text-green-800" : "bg-zinc-200 text-zinc-600"}`}
+                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium ${STATUS_PILL[statusOf(d)][1]}`}
                         >
                           <span
                             aria-hidden
                             className="h-1.5 w-1.5 rounded-full bg-current"
                           ></span>
-                          {d.active ? "Active" : "Inactive"}
+                          {STATUS_PILL[statusOf(d)][0]}
                         </span>
                       </span>
                     </button>
