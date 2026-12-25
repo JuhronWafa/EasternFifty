@@ -6,12 +6,16 @@ import * as mock from "./adminMock";
 import * as mockProducts from "./adminMockProducts";
 import * as mockCatalog from "./adminMockCatalog";
 import * as mockDiscounts from "./adminMockDiscounts";
+import * as mockSettings from "./adminMockSettings";
 
 export const USE_MOCK = true;
 
 // Batas "stok menipis" (per ukuran). Samakan dengan batas "Only N left"
 // di kartu produk pelanggan.
-export const LOW_STOCK_LIMIT = 5;
+export let LOW_STOCK_LIMIT = 5;
+export const setLowStockLimit = (n) => {
+  LOW_STOCK_LIMIT = n;
+};
 
 const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -204,4 +208,22 @@ export async function updateDiscount(id, data) {
     method: "PUT",
     body: data,
   });
+}
+
+export async function getSettings() {
+  if (USE_MOCK) {
+    await wait();
+    return mockSettings.mockGetSettings();
+  }
+  return request("/admin/settings");
+}
+
+export async function updateSettings(data) {
+  if (USE_MOCK) {
+    await wait(300);
+    const next = mockSettings.mockUpdateSettings(data);
+    setLowStockLimit(next.operations.lowStockLimit);
+    return next;
+  }
+  return request("/admin/settings", { method: "PUT", body: data });
 }
