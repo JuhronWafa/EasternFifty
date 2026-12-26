@@ -15,20 +15,146 @@ const PRODUCTS = [
 ];
 
 const CUSTOMERS = [
-  ["Raka Pratama", "raka.p@mail.com", "081234567801", "Jl. Ijen No. 12, RT 03/RW 05", "Klojen", "Malang", "Jawa Timur", "65119"],
-  ["Dewi Lestari", "dewi.l@mail.com", "081234567802", "Jl. Soekarno Hatta No. 45", "Lowokwaru", "Malang", "Jawa Timur", "65141"],
-  ["Bagas Wicaksono", "bagas.w@mail.com", "081234567803", "Jl. Darmo Permai 8", "Sukomanunggal", "Surabaya", "Jawa Timur", "60187"],
-  ["Nadia Putri", "nadia.p@mail.com", "081234567804", "Jl. Kaliurang Km 7", "Ngaglik", "Sleman", "DI Yogyakarta", "55581"],
-  ["Fajar Ramadhan", "fajar.r@mail.com", "081234567805", "Jl. Dago No. 101", "Coblong", "Bandung", "Jawa Barat", "40135"],
-  ["Salsabila Ayu", "salsa.a@mail.com", "081234567806", "Jl. Gajah Mada No. 7", "Taman Sari", "Jakarta Barat", "DKI Jakarta", "11130"],
-  ["Dimas Anggara", "dimas.a@mail.com", "081234567807", "Jl. Pemuda No. 90", "Semarang Tengah", "Semarang", "Jawa Tengah", "50139"],
-  ["Rizky Maulana", "rizky.m@mail.com", "081234567808", "Jl. Diponegoro No. 3", "Denpasar Timur", "Denpasar", "Bali", "80232"],
-  ["Citra Kirana", "citra.k@mail.com", "081234567809", "Jl. Veteran No. 21", "Blimbing", "Malang", "Jawa Timur", "65126"],
-  ["Yoga Permana", "yoga.p@mail.com", "081234567810", "Jl. Ahmad Yani No. 66", "Gubeng", "Surabaya", "Jawa Timur", "60281"],
-  ["Aulia Rahma", "aulia.r@mail.com", "081234567811", "Jl. Cihampelas No. 15", "Cidadap", "Bandung", "Jawa Barat", "40131"],
-  ["Hendra Saputra", "hendra.s@mail.com", "081234567812", "Jl. Merdeka No. 4", "Tegalrejo", "Yogyakarta", "DI Yogyakarta", "55244"],
-  ["Maya Kusuma", "maya.k@mail.com", "081234567813", "Jl. Sudirman No. 30", "Setiabudi", "Jakarta Selatan", "DKI Jakarta", "12920"],
-  ["Arif Hidayat", "arif.h@mail.com", "081234567814", "Jl. Basuki Rahmat No. 18", "Genteng", "Surabaya", "Jawa Timur", "60275"],
+  [
+    "Raka Pratama",
+    "raka.p@mail.com",
+    "081234567801",
+    "Jl. Ijen No. 12, RT 03/RW 05",
+    "Klojen",
+    "Malang",
+    "Jawa Timur",
+    "65119",
+  ],
+  [
+    "Dewi Lestari",
+    "dewi.l@mail.com",
+    "081234567802",
+    "Jl. Soekarno Hatta No. 45",
+    "Lowokwaru",
+    "Malang",
+    "Jawa Timur",
+    "65141",
+  ],
+  [
+    "Bagas Wicaksono",
+    "bagas.w@mail.com",
+    "081234567803",
+    "Jl. Darmo Permai 8",
+    "Sukomanunggal",
+    "Surabaya",
+    "Jawa Timur",
+    "60187",
+  ],
+  [
+    "Nadia Putri",
+    "nadia.p@mail.com",
+    "081234567804",
+    "Jl. Kaliurang Km 7",
+    "Ngaglik",
+    "Sleman",
+    "DI Yogyakarta",
+    "55581",
+  ],
+  [
+    "Fajar Ramadhan",
+    "fajar.r@mail.com",
+    "081234567805",
+    "Jl. Dago No. 101",
+    "Coblong",
+    "Bandung",
+    "Jawa Barat",
+    "40135",
+  ],
+  [
+    "Salsabila Ayu",
+    "salsa.a@mail.com",
+    "081234567806",
+    "Jl. Gajah Mada No. 7",
+    "Taman Sari",
+    "Jakarta Barat",
+    "DKI Jakarta",
+    "11130",
+  ],
+  [
+    "Dimas Anggara",
+    "dimas.a@mail.com",
+    "081234567807",
+    "Jl. Pemuda No. 90",
+    "Semarang Tengah",
+    "Semarang",
+    "Jawa Tengah",
+    "50139",
+  ],
+  [
+    "Rizky Maulana",
+    "rizky.m@mail.com",
+    "081234567808",
+    "Jl. Diponegoro No. 3",
+    "Denpasar Timur",
+    "Denpasar",
+    "Bali",
+    "80232",
+  ],
+  [
+    "Citra Kirana",
+    "citra.k@mail.com",
+    "081234567809",
+    "Jl. Veteran No. 21",
+    "Blimbing",
+    "Malang",
+    "Jawa Timur",
+    "65126",
+  ],
+  [
+    "Yoga Permana",
+    "yoga.p@mail.com",
+    "081234567810",
+    "Jl. Ahmad Yani No. 66",
+    "Gubeng",
+    "Surabaya",
+    "Jawa Timur",
+    "60281",
+  ],
+  [
+    "Aulia Rahma",
+    "aulia.r@mail.com",
+    "081234567811",
+    "Jl. Cihampelas No. 15",
+    "Cidadap",
+    "Bandung",
+    "Jawa Barat",
+    "40131",
+  ],
+  [
+    "Hendra Saputra",
+    "hendra.s@mail.com",
+    "081234567812",
+    "Jl. Merdeka No. 4",
+    "Tegalrejo",
+    "Yogyakarta",
+    "DI Yogyakarta",
+    "55244",
+  ],
+  [
+    "Maya Kusuma",
+    "maya.k@mail.com",
+    "081234567813",
+    "Jl. Sudirman No. 30",
+    "Setiabudi",
+    "Jakarta Selatan",
+    "DKI Jakarta",
+    "12920",
+  ],
+  [
+    "Arif Hidayat",
+    "arif.h@mail.com",
+    "081234567814",
+    "Jl. Basuki Rahmat No. 18",
+    "Genteng",
+    "Surabaya",
+    "Jawa Timur",
+    "60275",
+  ],
 ];
 
 const DELIVERY = {
@@ -41,16 +167,52 @@ const PAYMENTS = ["Jago", "Gopay", "QRIS"];
 // [jam lalu, status, [[produk, qty], ...], pengiriman, kode diskon, pembatal]
 const SPECS = [
   [2, "pending_payment", [[0, 1]], "regular", null],
-  [6, "pending_payment", [[2, 1], [3, 1]], "express", "EASTERN10"],
+  [
+    6,
+    "pending_payment",
+    [
+      [2, 1],
+      [3, 1],
+    ],
+    "express",
+    "EASTERN10",
+  ],
   [19, "pending_payment", [[1, 2]], "regular", null],
   [5, "paid", [[4, 2]], "regular", null],
-  [9, "paid", [[0, 1], [4, 1]], "express", "EASTERN20"],
+  [
+    9,
+    "paid",
+    [
+      [0, 1],
+      [4, 1],
+    ],
+    "express",
+    "EASTERN20",
+  ],
   [14, "processing", [[2, 1]], "regular", null],
-  [27, "processing", [[1, 1], [3, 2]], "regular", "EASTERN10"],
+  [
+    27,
+    "processing",
+    [
+      [1, 1],
+      [3, 2],
+    ],
+    "regular",
+    "EASTERN10",
+  ],
   [40, "shipped", [[0, 1]], "express", null],
   [55, "shipped", [[2, 2]], "regular", null],
   [110, "completed", [[1, 1]], "regular", null],
-  [150, "completed", [[0, 2], [3, 1]], "regular", "EASTERN10"],
+  [
+    150,
+    "completed",
+    [
+      [0, 2],
+      [3, 1],
+    ],
+    "regular",
+    "EASTERN10",
+  ],
   [200, "completed", [[4, 1]], "express", null],
   [70, "cancelled", [[2, 1]], "regular", null, "system"],
   [90, "cancelled", [[0, 1]], "regular", null, "admin"],
@@ -86,7 +248,11 @@ const buildOrder = (spec, i) => {
 
   const history = [];
   if (status === "cancelled") {
-    history.push({ status: "pending_payment", at: new Date(createdMs).toISOString(), changedBy: null });
+    history.push({
+      status: "pending_payment",
+      at: new Date(createdMs).toISOString(),
+      changedBy: null,
+    });
     const afterH = cancelledBy === "admin" ? 6 : 24;
     history.push({
       status: "cancelled",
@@ -163,7 +329,9 @@ export function mockOrderSummary() {
   return {
     awaitingPayment: pending.length,
     oldestAwaitingAt: pending[0] ?? null,
-    toPack: orders.filter((o) => o.status === "paid" || o.status === "processing").length,
+    toPack: orders.filter(
+      (o) => o.status === "paid" || o.status === "processing",
+    ).length,
   };
 }
 
@@ -186,7 +354,9 @@ export function mockListOrders({ status, q, page = 1, pageSize = 10 } = {}) {
 
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
-  const newToday = orders.filter((o) => new Date(o.createdAt) >= startOfDay).length;
+  const newToday = orders.filter(
+    (o) => new Date(o.createdAt) >= startOfDay,
+  ).length;
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(Math.max(1, page), pages);
@@ -214,7 +384,10 @@ export function mockGetOrder(number) {
 }
 
 /* ---------- ubah ---------- */
-export function mockUpdateOrderStatus(number, { status, courier, trackingNumber } = {}) {
+export function mockUpdateOrderStatus(
+  number,
+  { status, courier, trackingNumber } = {},
+) {
   const o = find(number);
   if (status === "cancelled") fail("Use the cancel action to cancel an order.");
   if (!ALLOWED[o.status]?.includes(status)) {
@@ -238,14 +411,24 @@ export function mockCancelOrder(number) {
     fail("This order can no longer be cancelled.", 409);
   }
   o.status = "cancelled";
-  o.history.push({ status: "cancelled", at: new Date().toISOString(), changedBy: ADMIN });
+  o.history.push({
+    status: "cancelled",
+    at: new Date().toISOString(),
+    changedBy: ADMIN,
+  });
   return clone(o);
 }
 
-export function mockUpdateOrderShipping(number, { courier, trackingNumber } = {}) {
+export function mockUpdateOrderShipping(
+  number,
+  { courier, trackingNumber } = {},
+) {
   const o = find(number);
   if (o.status !== "shipped") {
-    fail("Shipping details can only be edited while the order is shipped.", 409);
+    fail(
+      "Shipping details can only be edited while the order is shipped.",
+      409,
+    );
   }
   if (!courier?.trim() || !trackingNumber?.trim()) {
     fail("Courier and tracking number are required.", 422);
@@ -253,4 +436,20 @@ export function mockUpdateOrderShipping(number, { courier, trackingNumber } = {}
   o.courier = courier.trim();
   o.trackingNumber = trackingNumber.trim();
   return clone(o);
+}
+
+export function mockRecentSales(count = 5) {
+  return [...orders]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, count)
+    .map((o) => ({
+      number: o.number,
+      createdAt: o.createdAt,
+      customerName: o.customer.name,
+      itemName:
+        o.items[0].name +
+        (o.items.length > 1 ? ` +${o.items.length - 1} more` : ""),
+      total: o.total,
+      status: o.status,
+    }));
 }

@@ -7,6 +7,7 @@ import * as mockProducts from "./adminMockProducts";
 import * as mockCatalog from "./adminMockCatalog";
 import * as mockDiscounts from "./adminMockDiscounts";
 import * as mockSettings from "./adminMockSettings";
+import * as mockOverview from "./adminMockOverview";
 
 export const USE_MOCK = true;
 
@@ -226,4 +227,20 @@ export async function updateSettings(data) {
     return next;
   }
   return request("/admin/settings", { method: "PUT", body: data });
+}
+
+export async function getOverview() {
+  if (USE_MOCK) {
+    await wait();
+    return mockOverview.mockOverview(LOW_STOCK_LIMIT);
+  }
+  return request("/admin/overview");
+}
+
+export async function getRevenueSeries(range) {
+  if (USE_MOCK) {
+    await wait(250);
+    return mockOverview.mockRevenueSeries(range);
+  }
+  return request(`/admin/revenue?range=${encodeURIComponent(range)}`);
 }
