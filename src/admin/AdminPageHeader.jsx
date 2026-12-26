@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 const AdminPageHeader = ({ section, title, subtitle, children }) => (
   <>
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
+      <div className="min-w-0">
         {/* Breadcrumb */}
         <nav className="text-xs uppercase tracking-widest text-zinc-500">
           <Link to="/admin" className="hover:text-black">
@@ -23,7 +23,9 @@ const AdminPageHeader = ({ section, title, subtitle, children }) => (
         )}
       </div>
       {children && (
-        <div className="flex flex-wrap items-center gap-3">{children}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-3 md:flex-nowrap">
+          {children}
+        </div>
       )}
     </div>
 
