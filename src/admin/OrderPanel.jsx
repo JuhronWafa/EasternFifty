@@ -80,7 +80,22 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
 
   const next = order ? NEXT_ACTION[order.status] : null;
 
-  const advance = () => {
+  const saveShipping = async () => {
+    if (!courier.trim() || !tracking.trim()) {
+      setActionError("Enter the courier and tracking number first.");
+      return false;
+    }
+    const ok = await run(() =>
+      adminApi.updateOrderShipping(order.number, {
+        courier: courier.trim(),
+        trackingNumber: tracking.trim(),
+      }),
+    );
+    if (ok) setSaved(true);
+    return ok;
+  };
+
+  const advance = async () => {
     if (!next) return;
     if (next.status === "shipped") {
       if (!courier.trim() || !tracking.trim()) {
@@ -96,21 +111,18 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
       );
       return;
     }
-    run(() => adminApi.updateOrderStatus(order.number, { status: next.status }));
-  };
-
-  const saveShipping = async () => {
-    if (!courier.trim() || !tracking.trim()) {
-      setActionError("Enter the courier and tracking number first.");
-      return;
+    // Perubahan kurir atau resi yang belum disimpan ikut disimpan dulu
+    if (
+      order.status === "shipped" &&
+      (courier.trim() !== (order.courier ?? "") ||
+        tracking.trim() !== (order.trackingNumber ?? ""))
+    ) {
+      const ok = await saveShipping();
+      if (!ok) return;
     }
-    const ok = await run(() =>
-      adminApi.updateOrderShipping(order.number, {
-        courier: courier.trim(),
-        trackingNumber: tracking.trim(),
-      }),
+    run(() =>
+      adminApi.updateOrderStatus(order.number, { status: next.status }),
     );
-    if (ok) setSaved(true);
   };
 
   const cancel = () => run(() => adminApi.cancelOrder(order.number));
@@ -122,7 +134,10 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
         onClick={onBack}
         className="mb-4 inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs xl:hidden"
       >
-        <i aria-hidden className="ri-arrow-left-up-line text-sm leading-none"></i>
+        <i
+          aria-hidden
+          className="ri-arrow-left-up-line text-sm leading-none"
+        ></i>
         Back to orders
       </button>
 
@@ -184,7 +199,10 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
                     className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs"
                   >
                     Open WhatsApp
-                    <i aria-hidden className="ri-arrow-right-up-line text-sm leading-none"></i>
+                    <i
+                      aria-hidden
+                      className="ri-arrow-right-up-line text-sm leading-none"
+                    ></i>
                   </a>
                 )}
                 <p className="mt-3 text-[10px] text-zinc-500">
@@ -256,7 +274,10 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
                   Save shipping details
                 </button>
                 {saved && (
-                  <p role="status" className="text-[10px] text-green-600 md:text-xs">
+                  <p
+                    role="status"
+                    className="text-[10px] text-green-600 md:text-xs"
+                  >
                     Saved.
                   </p>
                 )}
@@ -272,7 +293,10 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
             )}
 
             {actionError && (
-              <p role="alert" className="mt-3 text-[10px] text-red-600 md:text-xs">
+              <p
+                role="alert"
+                className="mt-3 text-[10px] text-red-600 md:text-xs"
+              >
                 {actionError}
               </p>
             )}
@@ -319,7 +343,10 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
                   onClick={() => setConfirmCancel(true)}
                   className="mt-4 inline-flex items-center gap-1 text-[10px] font-medium uppercase text-red-600 transition-opacity hover:opacity-60 md:text-xs"
                 >
-                  <i aria-hidden className="ri-close-circle-line text-sm leading-none"></i>
+                  <i
+                    aria-hidden
+                    className="ri-close-circle-line text-sm leading-none"
+                  ></i>
                   Cancel order
                 </button>
               ))}
@@ -328,7 +355,10 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
             <Section title="Items">
               <ul className="space-y-4">
                 {order.items.map((it, i) => (
-                  <li key={`${it.name}-${it.size}-${it.color}-${i}`} className="flex gap-3">
+                  <li
+                    key={`${it.name}-${it.size}-${it.color}-${i}`}
+                    className="flex gap-3"
+                  >
                     <div className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden bg-zinc-200">
                       {it.image ? (
                         <img
@@ -337,18 +367,27 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <i aria-hidden className="ri-t-shirt-line text-xl text-zinc-400"></i>
+                        <i
+                          aria-hidden
+                          className="ri-t-shirt-line text-xl text-zinc-400"
+                        ></i>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium">{it.name}</p>
                       <p className="mt-1 text-[10px] text-zinc-500">
-                        {[it.color, it.size !== "-" ? it.size : null, `Qty ${it.qty}`]
+                        {[
+                          it.color,
+                          it.size !== "-" ? it.size : null,
+                          `Qty ${it.qty}`,
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
                     </div>
-                    <p className="text-xs font-medium">{rupiah(it.price * it.qty)}</p>
+                    <p className="text-xs font-medium">
+                      {rupiah(it.price * it.qty)}
+                    </p>
                   </li>
                 ))}
               </ul>
@@ -360,17 +399,25 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
                 </div>
                 {order.discount > 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-zinc-500">Discount ({order.discountCode})</dt>
+                    <dt className="text-zinc-500">
+                      Discount ({order.discountCode})
+                    </dt>
                     <dd>-{rupiah(order.discount)}</dd>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <dt className="text-zinc-500">Shipping ({order.delivery.title})</dt>
-                  <dd>{order.shipping === 0 ? "Free" : rupiah(order.shipping)}</dd>
+                  <dt className="text-zinc-500">
+                    Shipping ({order.delivery.title})
+                  </dt>
+                  <dd>
+                    {order.shipping === 0 ? "Free" : rupiah(order.shipping)}
+                  </dd>
                 </div>
                 <div className="flex items-baseline justify-between pt-1">
                   <dt className="font-medium uppercase">Total</dt>
-                  <dd className="font-anton text-2xl leading-none">{rupiah(order.total)}</dd>
+                  <dd className="font-anton text-2xl leading-none">
+                    {rupiah(order.total)}
+                  </dd>
                 </div>
               </dl>
             </Section>
@@ -378,7 +425,9 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
             {/* Pembeli */}
             <Section title="Customer">
               <p className="text-xs font-medium">{order.customer.name}</p>
-              <p className="mt-1 break-all text-xs text-zinc-600">{order.customer.email}</p>
+              <p className="mt-1 break-all text-xs text-zinc-600">
+                {order.customer.email}
+              </p>
               <p className="mt-1 text-xs text-zinc-600">
                 {order.customer.phone}
                 {waLink(order.customer.phone) && (
@@ -398,7 +447,12 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
               <p className="text-xs leading-relaxed text-zinc-600">
                 {order.address.street}
                 <br />
-                {[order.address.district, order.address.city, order.address.province, order.address.postal]
+                {[
+                  order.address.district,
+                  order.address.city,
+                  order.address.province,
+                  order.address.postal,
+                ]
                   .filter(Boolean)
                   .join(", ")}
               </p>
@@ -420,7 +474,9 @@ const OrderPanel = ({ number, onBack, onChanged }) => {
                       className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${i === order.history.length - 1 ? "bg-gray-500" : "bg-zinc-300"}`}
                     ></span>
                     <div>
-                      <p className="text-xs font-medium">{HISTORY_LABEL[h.status] ?? h.status}</p>
+                      <p className="text-xs font-medium">
+                        {HISTORY_LABEL[h.status] ?? h.status}
+                      </p>
                       <p className="mt-0.5 text-[10px] text-zinc-500">
                         {fmtDateTime(h.at)} ·{" "}
                         {h.status === "pending_payment"

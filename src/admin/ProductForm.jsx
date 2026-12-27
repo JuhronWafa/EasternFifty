@@ -6,6 +6,8 @@ const labelCls =
   "text-[10px] font-medium uppercase tracking-wide text-zinc-500";
 const fieldCls =
   "mt-2 w-full border border-zinc-300 bg-white px-3 py-2.5 text-xs text-black outline-none transition-colors placeholder:text-zinc-400 focus:border-black disabled:opacity-60 md:text-sm";
+const selectCls =
+  "w-full appearance-none border border-zinc-300 bg-white py-2.5 pl-3 pr-9 text-xs text-black outline-none transition-colors focus:border-black disabled:opacity-60 md:text-sm";
 
 const DEFAULT_SIZES = ["S", "M", "L", "XL", "XXL"];
 const toInt = (v) => parseInt(v, 10) || 0;
@@ -57,6 +59,10 @@ const ProductForm = ({ id, options, onBack, onSaved }) => {
   const [saved, setSaved] = useState(false);
 
   const allSizes = [...new Set([...DEFAULT_SIZES, ...(options?.sizes ?? [])])];
+
+  const categoryOptions = [
+    ...new Set([form.category, ...(options?.categories ?? [])]),
+  ].filter(Boolean);
 
   useEffect(() => {
     if (isNew) return;
@@ -117,7 +123,7 @@ const ProductForm = ({ id, options, onBack, onSaved }) => {
     const er = {};
     const rawPrice = form.price.replace(/[.\s]/g, "");
     if (form.name.trim().length < 3) er.name = "Enter the product name.";
-    if (!form.category.trim()) er.category = "Enter a category.";
+    if (!form.category.trim()) er.category = "Select a category.";
     if (!/^\d+$/.test(rawPrice) || Number(rawPrice) < 1) {
       er.price = "Enter the price in whole rupiah, e.g. 429000.";
     }
@@ -246,21 +252,27 @@ const ProductForm = ({ id, options, onBack, onSaved }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <Field id="pf-category" label="Category" error={errors.category}>
-              <input
-                id="pf-category"
-                name="category"
-                list="pf-categories"
-                value={form.category}
-                onChange={change}
-                disabled={saving}
-                placeholder="e.g. Jerseys"
-                className={fieldCls}
-              />
-              <datalist id="pf-categories">
-                {(options?.categories ?? []).map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              <div className="relative mt-2">
+                <select
+                  id="pf-category"
+                  name="category"
+                  value={form.category}
+                  onChange={change}
+                  disabled={saving}
+                  className={selectCls}
+                >
+                  <option value="">Select category</option>
+                  {categoryOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <i
+                  aria-hidden
+                  className="ri-arrow-down-s-line pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-base leading-none text-zinc-500"
+                ></i>
+              </div>
             </Field>
             <Field id="pf-price" label="Price (Rp)" error={errors.price}>
               <input
@@ -328,7 +340,7 @@ const ProductForm = ({ id, options, onBack, onSaved }) => {
           <Field
             id="pf-colors"
             label="Colours"
-            hint="Separate with commas, e.g. Black, White"
+            hint="Colour codes separated by commas, e.g. #111111, #ece8dc"
           >
             <input
               id="pf-colors"
@@ -336,8 +348,32 @@ const ProductForm = ({ id, options, onBack, onSaved }) => {
               value={form.colors}
               onChange={change}
               disabled={saving}
+              placeholder="#111111, #ece8dc"
               className={fieldCls}
             />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {form.colors
+                .split(",")
+                .map((c) => c.trim())
+                .filter(Boolean)
+                .map((c, i) =>
+                  /^#[0-9a-f]{3,8}$/i.test(c) ? (
+                    <span
+                      key={`${c}-${i}`}
+                      title={c}
+                      className="h-6 w-6 border border-zinc-300"
+                      style={{ backgroundColor: c }}
+                    ></span>
+                  ) : (
+                    <span
+                      key={`${c}-${i}`}
+                      className="text-[10px] text-zinc-500"
+                    >
+                      {c}
+                    </span>
+                  ),
+                )}
+            </div>
           </Field>
 
           <Field
@@ -369,7 +405,7 @@ const ProductForm = ({ id, options, onBack, onSaved }) => {
                 value={form.image}
                 onChange={change}
                 disabled={saving}
-                placeholder="/images/products/jersey.jpg"
+                placeholder="/assets/products/jersey.png"
                 className={`${fieldCls} mt-0 min-w-0 flex-1`}
               />
             </div>
