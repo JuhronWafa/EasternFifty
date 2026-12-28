@@ -10,6 +10,7 @@ import * as mockSettings from "./adminMockSettings";
 import * as mockOverview from "./adminMockOverview";
 
 export const USE_MOCK = true;
+const MOCK_ORDERS = false;
 
 // Batas "stok menipis" (per ukuran). Samakan dengan batas "Only N left"
 // di kartu produk pelanggan.
@@ -22,7 +23,7 @@ const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // GET /admin/dashboard
 export async function getDashboardSummary() {
-  if (USE_MOCK) {
+  if (MOCK_ORDERS) {
     await wait();
     return {
       ...mock.mockOrderSummary(),
@@ -39,7 +40,7 @@ export async function listOrders({
   page = 1,
   pageSize = 10,
 } = {}) {
-  if (USE_MOCK) {
+  if (MOCK_ORDERS) {
     await wait();
     return mock.mockListOrders({ status, q, page, pageSize });
   }
@@ -53,7 +54,7 @@ export async function listOrders({
 }
 
 export async function getOrder(number) {
-  if (USE_MOCK) {
+  if (MOCK_ORDERS) {
     await wait(200);
     return mock.mockGetOrder(number);
   }
@@ -61,7 +62,7 @@ export async function getOrder(number) {
 }
 
 export async function updateOrderStatus(number, body) {
-  if (USE_MOCK) {
+  if (MOCK_ORDERS) {
     await wait(300);
     return mock.mockUpdateOrderStatus(number, body);
   }
@@ -72,7 +73,7 @@ export async function updateOrderStatus(number, body) {
 }
 
 export async function cancelOrder(number) {
-  if (USE_MOCK) {
+  if (MOCK_ORDERS) {
     await wait(300);
     return mock.mockCancelOrder(number);
   }
@@ -82,7 +83,7 @@ export async function cancelOrder(number) {
 }
 
 export async function updateOrderShipping(number, body) {
-  if (USE_MOCK) {
+  if (MOCK_ORDERS) {
     await wait(300);
     return mock.mockUpdateOrderShipping(number, body);
   }

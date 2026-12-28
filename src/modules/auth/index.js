@@ -90,6 +90,8 @@ export async function optionalAuth(req, res, next) {
   if (rows.length > 0 && (payload.sv ?? 0) === rows[0].session_version) {
     req.user = toUser(rows[0]);
   }
+
+  next();
 }
 
 const authLimiter = rateLimit({

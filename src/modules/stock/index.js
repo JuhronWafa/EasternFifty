@@ -48,7 +48,11 @@ const CANCELLABLE = ["pending_payment", "paid", "processing"];
 // Batalkan pesanan: status, riwayat, dan stok dalam satu transaksi.
 // changedBy = id admin (atau null untuk sistem). Aman dipanggil dua kali:
 // pesanan yang sudah dibatalkan tidak mengembalikan stok lagi.
-export async function cancelOrder(orderId, changedBy = null) {
+export async function cancelOrder(
+  orderId,
+  changedBy = null,
+  { onlyFrom = CANCELLABLE } = {},
+) {
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -61,7 +65,7 @@ export async function cancelOrder(orderId, changedBy = null) {
       await conn.rollback();
       return { ok: false, reason: "not_found" };
     }
-    if (!CANCELLABLE.includes(order.status)) {
+    if (!onlyFrom.includes(order.status)) {
       await conn.rollback();
       return { ok: false, reason: "not_cancellable" };
     }
@@ -95,7 +99,7 @@ export async function cancelExpiredOrders(hours = 24) {
   );
   let cancelled = 0;
   for (const { id } of rows) {
-    const res = await cancelOrder(id, null);
+    const res = await cancelOrder(id, null, { onlyFfrom: ["pending_payment"] });
     if (res.ok) cancelled += 1;
   }
   return cancelled;
