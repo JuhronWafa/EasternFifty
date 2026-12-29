@@ -3,6 +3,15 @@ import { db } from "../db.js";
 import { requireAuth } from "../auth/index.js";
 import { cancelOrder } from "../stock/index.js";
 import { DELIVERY_METHODS, PAYMENT_TITLES } from "../../shared/pricing.js";
+import {
+  HttpError,
+  queryText,
+  positiveInt,
+  getLowStockLimit,
+  loadCatalog,
+  lowRows,
+} from "./helpers.js";
+import productsRouter from "./products.js";
 
 const STATUSES = [
   "pending_payment",
@@ -19,21 +28,11 @@ const NEXT_STATUS = {
   shipped: "completed",
 };
 
-// Sementara tetap. Nanti dibaca dari tabel settings (tahap 5).
-const getLowStockLimit = async () => 5;
-
 // WIB selalu UTC+7 (tanpa DST)
 const WIB = 7 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 const startOfToday = () =>
   new Date(Math.floor((Date.now() + WIB) / DAY) * DAY - WIB);
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function requireAdmin(req, res, next) {
   if (req.user.role !== "admin") {
@@ -42,23 +41,9 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-const queryText = (value) => {
-  if (value === undefined) return "";
-  if (typeof value !== "string") throw new HttpError(400, "Invalid query.");
-  return value.trim();
-};
-
-const positiveInt = (value, fallback) => {
-  if (value === undefined) return fallback;
-  const n = Number(value);
-  if (!Number.isSafeInteger(n) || n < 1) {
-    throw new HttpError(400, "Invalid page or pageSize.");
-  }
-  return n;
-};
-
 const shippingFields = (body) => {
-  const courier = typeof body.courier === "string" ? body.courier.trim() : "";
+  const courier =
+    typeof body.courier === "string" ? body.courier.trim() : "";
   const trackingNumber =
     typeof body.trackingNumber === "string" ? body.trackingNumber.trim() : "";
   if (!courier || courier.length > 50) {
@@ -157,19 +142,13 @@ router.get("/dashboard", async (req, res) => {
        SUM(status IN ('paid', 'processing')) AS toPack
      FROM orders`,
   );
-  const [[stock]] = await db.query(
-    `SELECT COUNT(*) AS low
-     FROM product_stock ps
-     JOIN products p ON p.id = ps.product_id
-     WHERE p.is_active = 1 AND ps.stock <= ?`,
-    [lowStockLimit],
-  );
+  const low = lowRows(await loadCatalog(lowStockLimit), lowStockLimit);
 
   res.json({
     awaitingPayment: Number(orders.awaiting ?? 0),
     oldestAwaitingAt: orders.oldest,
     toPack: Number(orders.toPack ?? 0),
-    lowStockCount: Number(stock.low),
+    lowStockCount: low.length,
     lowStockLimit,
   });
 });
@@ -328,6 +307,8 @@ router.put("/orders/:number/shipping", async (req, res) => {
   }
   res.json(await getOrder(req.params.number));
 });
+
+router.use(productsRouter);
 
 router.use((req, res) => {
   res.status(404).json({ message: "Endpoint not found." });

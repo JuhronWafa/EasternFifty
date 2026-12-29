@@ -11,6 +11,7 @@ import * as mockOverview from "./adminMockOverview";
 
 export const USE_MOCK = true;
 const MOCK_ORDERS = false;
+const MOCK_CATALOG = false;
 
 // Batas "stok menipis" (per ukuran). Samakan dengan batas "Only N left"
 // di kartu produk pelanggan.
@@ -100,7 +101,7 @@ export async function listStock({
   page = 1,
   pageSize = 10,
 } = {}) {
-  if (USE_MOCK) {
+  if (MOCK_CATALOG) {
     await wait();
     return mockProducts.mockListStock(
       { q, category, level, page, pageSize },
@@ -118,7 +119,7 @@ export async function listStock({
 }
 
 export async function updateStock(productId, stockBySize) {
-  if (USE_MOCK) {
+  if (MOCK_CATALOG) {
     await wait(300);
     return mockProducts.mockUpdateStock(
       productId,
@@ -140,7 +141,7 @@ export async function listProducts({
   page = 1,
   pageSize = 10,
 } = {}) {
-  if (USE_MOCK) {
+  if (MOCK_CATALOG) {
     await wait();
     return mockCatalog.mockListProducts(
       { q, category, status, sort, page, pageSize },
@@ -159,7 +160,7 @@ export async function listProducts({
 }
 
 export async function getProduct(id) {
-  if (USE_MOCK) {
+  if (MOCK_CATALOG) {
     await wait(200);
     return mockCatalog.mockGetProduct(id, LOW_STOCK_LIMIT);
   }
@@ -167,7 +168,7 @@ export async function getProduct(id) {
 }
 
 export async function createProduct(data) {
-  if (USE_MOCK) {
+  if (MOCK_CATALOG) {
     await wait(300);
     return mockCatalog.mockCreateProduct(data, LOW_STOCK_LIMIT);
   }
@@ -175,7 +176,7 @@ export async function createProduct(data) {
 }
 
 export async function updateProduct(id, data) {
-  if (USE_MOCK) {
+  if (MOCK_CATALOG) {
     await wait(300);
     return mockCatalog.mockUpdateProduct(id, data, LOW_STOCK_LIMIT);
   }
