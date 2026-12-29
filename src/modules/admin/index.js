@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth } from "../auth/index.js";
 import { cancelOrder } from "../stock/index.js";
+import { DELIVERY_METHODS, PAYMENT_TITLES } from "../../shared/pricing.js";
 
 const STATUSES = [
   "pending_payment",
@@ -17,13 +18,6 @@ const NEXT_STATUS = {
   processing: "shipped",
   shipped: "completed",
 };
-
-// TODO: samakan title/desc dengan yang tampil di halaman Checkout
-const DELIVERY = {
-  regular: { id: "regular", title: "Regular", desc: "" },
-  express: { id: "express", title: "Express", desc: "" },
-};
-const PAYMENT = { jago: "Jago", gopay: "GoPay", qris: "QRIS" };
 
 // Sementara tetap. Nanti dibaca dari tabel settings (tahap 5).
 const getLowStockLimit = async () => 5;
@@ -64,8 +58,7 @@ const positiveInt = (value, fallback) => {
 };
 
 const shippingFields = (body) => {
-  const courier =
-    typeof body.courier === "string" ? body.courier.trim() : "";
+  const courier = typeof body.courier === "string" ? body.courier.trim() : "";
   const trackingNumber =
     typeof body.trackingNumber === "string" ? body.trackingNumber.trim() : "";
   if (!courier || courier.length > 50) {
@@ -124,14 +117,14 @@ async function getOrder(number) {
     },
     address: {
       street: o.ship_street,
-      district: o.ship_district,
+      district: o.ship_district ?? "",
       city: o.ship_city,
       province: o.ship_province,
       postal: o.ship_postal,
     },
-    note: o.note,
-    delivery: DELIVERY[o.delivery_method],
-    payment: PAYMENT[o.payment_method],
+    note: o.note ?? "",
+    delivery: { ...DELIVERY_METHODS[o.delivery_method] },
+    payment: PAYMENT_TITLES[o.payment_method],
     paymentId: o.payment_method,
     discountCode: o.discount_code,
     items: items.map((i) => ({
