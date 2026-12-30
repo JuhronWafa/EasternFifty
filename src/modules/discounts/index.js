@@ -13,7 +13,7 @@ export async function findDiscount(conn, code) {
      FROM discount_codes
      WHERE code = ?
        AND is_active = 1
-       AND (expires_at IS NULL OR expires_at > NOW())`,
+       AND (expires_at IS NULL OR expires_at >= UTC_TIMESTAMP() + INTERVAL 7 HOUR)`,
     [clean],
   );
   return rows[0]

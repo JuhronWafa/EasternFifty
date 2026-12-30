@@ -12,6 +12,7 @@ import * as mockOverview from "./adminMockOverview";
 export const USE_MOCK = true;
 const MOCK_ORDERS = false;
 const MOCK_CATALOG = false;
+const MOCK_DISCOUNTS = false;
 
 // Batas "stok menipis" (per ukuran). Samakan dengan batas "Only N left"
 // di kartu produk pelanggan.
@@ -187,7 +188,7 @@ export async function updateProduct(id, data) {
 }
 
 export async function listDiscounts() {
-  if (USE_MOCK) {
+  if (MOCK_DISCOUNTS) {
     await wait();
     return mockDiscounts.mockListDiscounts();
   }
@@ -195,7 +196,7 @@ export async function listDiscounts() {
 }
 
 export async function createDiscount(data) {
-  if (USE_MOCK) {
+  if (MOCK_DISCOUNTS) {
     await wait(300);
     return mockDiscounts.mockCreateDiscount(data);
   }
@@ -203,7 +204,7 @@ export async function createDiscount(data) {
 }
 
 export async function updateDiscount(id, data) {
-  if (USE_MOCK) {
+  if (MOCK_DISCOUNTS) {
     await wait(300);
     return mockDiscounts.mockUpdateDiscount(id, data);
   }

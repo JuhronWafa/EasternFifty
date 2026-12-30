@@ -12,6 +12,7 @@ import {
   lowRows,
 } from "./helpers.js";
 import productsRouter from "./products.js";
+import discountRouter from "./discounts.js";
 
 const STATUSES = [
   "pending_payment",
@@ -42,8 +43,7 @@ function requireAdmin(req, res, next) {
 }
 
 const shippingFields = (body) => {
-  const courier =
-    typeof body.courier === "string" ? body.courier.trim() : "";
+  const courier = typeof body.courier === "string" ? body.courier.trim() : "";
   const trackingNumber =
     typeof body.trackingNumber === "string" ? body.trackingNumber.trim() : "";
   if (!courier || courier.length > 50) {
@@ -309,6 +309,7 @@ router.put("/orders/:number/shipping", async (req, res) => {
 });
 
 router.use(productsRouter);
+router.use(discountRouter);
 
 router.use((req, res) => {
   res.status(404).json({ message: "Endpoint not found." });
