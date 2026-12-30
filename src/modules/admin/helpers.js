@@ -22,8 +22,12 @@ export const positiveInt = (value, fallback) => {
   return n;
 };
 
-// Sementara tetap. Nanti dibaca dari tabel settings (tahap 5).
-export const getLowStockLimit = async () => 5;
+export const getLowStockLimit = async () => {
+  const [rows] = await db.query(
+    "SELECT setting_value FROM settings WHERE setting_key = 'low_stock_limit'",
+  );
+  return rows.length > 0 ? Number(rows[0].setting_value) : 5;
+};
 
 // Kolom JSON bisa datang sebagai array (MySQL) atau teks (MariaDB)
 const asArray = (v) => {

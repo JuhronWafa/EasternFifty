@@ -13,6 +13,7 @@ export const USE_MOCK = true;
 const MOCK_ORDERS = false;
 const MOCK_CATALOG = false;
 const MOCK_DISCOUNTS = false;
+const MOCK_SETTINGS = false;
 
 // Batas "stok menipis" (per ukuran). Samakan dengan batas "Only N left"
 // di kartu produk pelanggan.
@@ -33,7 +34,9 @@ export async function getDashboardSummary() {
       lowStockLimit: LOW_STOCK_LIMIT,
     };
   }
-  return request("/admin/dashboard");
+  const data = await request("/admin/dashboard");
+  setLowStockLimit(data.lowStockLimit);
+  return data;
 }
 
 export async function listOrders({
@@ -215,7 +218,7 @@ export async function updateDiscount(id, data) {
 }
 
 export async function getSettings() {
-  if (USE_MOCK) {
+  if (MOCK_SETTINGS) {
     await wait();
     return mockSettings.mockGetSettings();
   }
@@ -223,13 +226,15 @@ export async function getSettings() {
 }
 
 export async function updateSettings(data) {
-  if (USE_MOCK) {
+  if (MOCK_SETTINGS) {
     await wait(300);
     const next = mockSettings.mockUpdateSettings(data);
     setLowStockLimit(next.operations.lowStockLimit);
     return next;
   }
-  return request("/admin/settings", { method: "PUT", body: data });
+  const next = await request("/admin/settings", { method: "PUT", body: data });
+  setLowStockLimit(next.operations.lowStockLimit);
+  return next;
 }
 
 export async function getOverview() {

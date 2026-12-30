@@ -13,6 +13,7 @@ import {
 } from "./helpers.js";
 import productsRouter from "./products.js";
 import discountRouter from "./discounts.js";
+import settingsRouter from "./settings.js";
 
 const STATUSES = [
   "pending_payment",
@@ -310,6 +311,7 @@ router.put("/orders/:number/shipping", async (req, res) => {
 
 router.use(productsRouter);
 router.use(discountRouter);
+router.use(settingsRouter);
 
 router.use((req, res) => {
   res.status(404).json({ message: "Endpoint not found." });
