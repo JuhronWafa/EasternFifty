@@ -1,15 +1,59 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
-import { PAYMENT_METHODS, WHATSAPP_NUMBER } from "../data/payment";
-import { formatRupiah as rupiah } from "../utils/format";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import CancelOrder from "../components/CancelOrder";
+import { PAYMENT_METHODS, WHATSAPP_NUMBER } from "../data/payment";
 import * as api from "../services/api";
+import { formatRupiah as rupiah } from "../utils/format";
 
 const labelCls =
   "text-[10px] font-medium uppercase tracking-wide text-zinc-500";
 
-const loadOrder = (state) => {
-  if (state?.order) return state.order;
+// Teks halaman untuk tiap status
+const VIEWS = {
+  pending_payment: {
+    badge: "Awaiting payment",
+    title: "Match secured.",
+    intro: "Your order is in.",
+    headline: "One last step.",
+  },
+  paid: {
+    badge: "Paid",
+    title: "Payment confirmed.",
+    intro: "We have received your payment.",
+    headline: "You're all set.",
+    desc: "Your payment has been verified. We'll start packing soon.",
+  },
+  processing: {
+    badge: "Processing",
+    title: "Packing your kit.",
+    intro: "Your order is being prepared.",
+    headline: "Almost on the way.",
+    desc: "We are getting your kit ready for the courier.",
+  },
+  shipped: {
+    badge: "In transit",
+    title: "On its way.",
+    intro: "Your order has left the club.",
+    headline: "On the way to you.",
+    desc: "Your order has been handed to the courier.",
+  },
+  completed: {
+    badge: "Delivered",
+    title: "Wear it well.",
+    intro: "Your order has been delivered.",
+    headline: "Full time.",
+    desc: "Thanks for being part of the club.",
+  },
+  cancelled: {
+    badge: "Cancelled",
+    title: "Order cancelled.",
+    intro: "This order has been cancelled.",
+    headline: "No payment needed.",
+    desc: "If you think this is a mistake, contact the club.",
+  },
+};
+
+const readSaved = () => {
   try {
     return JSON.parse(localStorage.getItem("ef-last-order"));
   } catch {
@@ -65,35 +109,70 @@ const PaymentRow = ({ label, children, copy }) => (
   </div>
 );
 
-const OrderSuccess = () => {
+const OrderPage = () => {
   const { state } = useLocation();
-  const [order, setOrder] = useState(() => loadOrder(state));
+  const [params] = useSearchParams();
+  const wanted = params.get("order");
+
+  // Dari Account: ?order=NOMOR. Dari Checkout/Tracking: state atau simpanan
+  const [order, setOrder] = useState(() => {
+    const local = state?.order ?? readSaved();
+    return !wanted || local?.number === wanted ? local : null;
+  });
+  const [error, setError] = useState("");
+  const number = wanted ?? order?.number;
 
   const updateOrder = (fresh) => {
     setOrder(fresh);
+    // Hanya perbarui simpanan kalau memang pesanan terakhir
+    if (readSaved()?.number !== fresh.number) return;
     try {
       localStorage.setItem("ef-last-order", JSON.stringify(fresh));
     } catch {}
   };
 
-  // Ambil status terbaru, mungkin sudah dibayar atau dibatalkan
+  // Selalu ambil status terbaru dari server
   useEffect(() => {
-    if (!order) return;
+    if (!number) return;
     let ignore = false;
     api
-      .trackOrder({ number: order.number, email: order.customer.email })
+      .getMyOrder(number)
       .then((fresh) => {
         if (!ignore) updateOrder(fresh);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      });
     return () => {
       ignore = true;
     };
-  }, [order?.number]);
+  }, [number]);
 
-  if (!order) return <Navigate to="/shop" replace />;
+  if (!number) return <Navigate to="/shop" replace />;
 
-  const pending = (order.status ?? "pending_payment") === "pending_payment";
+  if (!order) {
+    return (
+      <main className="px-6 py-6 md:px-10">
+        <p role="status" className="text-xs text-zinc-600 md:text-sm">
+          {error || "Loading your order..."}
+        </p>
+        {error && (
+          <Link
+            to="/account?tab=orders"
+            className="mt-4 inline-block text-[10px] font-medium uppercase hover:opacity-60 md:text-xs"
+          >
+            Back to my orders
+          </Link>
+        )}
+      </main>
+    );
+  }
+
+  const status = order.status ?? "pending_payment";
+  const view = VIEWS[status] ?? VIEWS.pending_payment;
+  const pending = status === "pending_payment";
+  const cancelled = status === "cancelled";
+
   const method = PAYMENT_METHODS[order.paymentId];
   const date = new Date(order.createdAt).toLocaleDateString("id-ID", {
     day: "numeric",
@@ -141,99 +220,109 @@ const OrderSuccess = () => {
           <i className="ri-arrow-left-up-line ri-lg"></i> Home
         </Link>
         <span className="mx-2">/</span>
-        <span className="text-black">Order success</span>
+        <span className="text-black">Order</span>
       </nav>
-      {/* Breadcrumb */}
 
       {/* Header */}
       <h1 className="mt-4 font-anton text-3xl uppercase leading-none md:text-5xl lg:text-6xl">
-        Match secured.
+        {view.title}
       </h1>
       <p className="mt-2 text-xs md:text-sm text-zinc-600">
-        Thanks, {order.customer.name}. Your order {order.number} is in.
+        {view.intro} Order {order.number}.
       </p>
-      {/* Header */}
 
       <hr className="mt-6 border-zinc-300" />
 
       <section className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div>
-          {/* Intruksi Pembayaran */}
-          {pending ? (
-            <div className="bg-black p-6 text-white md:p-8">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
-                Status · Awaiting payment
-              </p>
-              <h2 className="mt-3 font-anton text-2xl uppercase leading-none md:text-3xl">
-                One last step.
-              </h2>
-              <p className="mt-4 max-w-md text-xs md:text-sm text-zinc-400">
-                Pay {rupiah(order.total)} via {order.payment}, then send your
-                proof of payment on WhatsApp so we can confirm your order.
-              </p>
-              {/* Intruksi Pembayaran */}
+          {/* Status dan instruksi pembayaran */}
+          <div className="bg-black p-6 text-white md:p-8">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+              Status · {view.badge}
+            </p>
+            <h2 className="mt-3 font-anton text-2xl uppercase leading-none md:text-3xl">
+              {view.headline}
+            </h2>
+            <p className="mt-4 max-w-md text-xs md:text-sm text-zinc-400">
+              {pending
+                ? `Pay ${rupiah(order.total)} via ${order.payment}, then send your proof of payment on WhatsApp so we can confirm your order.`
+                : view.desc}
+            </p>
 
-              {method && (
+            {(status === "shipped" || status === "completed") &&
+              order.trackingNumber && (
                 <div className="mt-6 border border-zinc-800 px-4 py-2">
-                  {method.type === "bank" && (
-                    <>
-                      <PaymentRow label="bank">{method.bank}</PaymentRow>
-                      <PaymentRow
-                        label="Account number"
-                        copy={method.number.replace(/\s/g, "")}
-                      >
-                        {method.number}
-                      </PaymentRow>
-                      <PaymentRow label="Account name">
-                        {method.holder}
-                      </PaymentRow>
-                    </>
-                  )}
-
-                  {method.type === "ewallet" && (
-                    <>
-                      <PaymentRow
-                        label="Gopay number"
-                        copy={method.number.replace(/\s/g, "")}
-                      >
-                        {method.number}
-                      </PaymentRow>
-                      <PaymentRow label="Account name">
-                        {method.holder}
-                      </PaymentRow>
-                    </>
-                  )}
-
-                  {method.type === "qris" && (
-                    <div className="py-4 text-center">
-                      <img
-                        src={method.image}
-                        alt="QRIS payment code"
-                        className="mx-auto w-56 max-w-full bg-white p-3"
-                      />
-                      <p className="mt-3 text-[10px] md:text-xs text-zinc-400">
-                        Scan with any banking or e-wallet app.
-                      </p>
-                      <a
-                        href={method.image}
-                        download="QRIS-Eastern-Fifty.png"
-                        className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium uppercase text-zinc-300 hover:text-white md:text-xs"
-                      >
-                        <i
-                          aria-hidden
-                          className="ri-download-line text-sm leading-none"
-                        ></i>{" "}
-                        Save QR image
-                      </a>
-                    </div>
-                  )}
-
-                  <PaymentRow label="Amount to pay" copy={String(order.total)}>
-                    {rupiah(order.total)}
+                  <PaymentRow
+                    label={order.courier ?? "Courier"}
+                    copy={order.trackingNumber}
+                  >
+                    {order.trackingNumber}
                   </PaymentRow>
                 </div>
               )}
 
+            {pending && method && (
+              <div className="mt-6 border border-zinc-800 px-4 py-2">
+                {method.type === "bank" && (
+                  <>
+                    <PaymentRow label="bank">{method.bank}</PaymentRow>
+                    <PaymentRow
+                      label="Account number"
+                      copy={method.number.replace(/\s/g, "")}
+                    >
+                      {method.number}
+                    </PaymentRow>
+                    <PaymentRow label="Account name">
+                      {method.holder}
+                    </PaymentRow>
+                  </>
+                )}
+
+                {method.type === "ewallet" && (
+                  <>
+                    <PaymentRow
+                      label="Gopay number"
+                      copy={method.number.replace(/\s/g, "")}
+                    >
+                      {method.number}
+                    </PaymentRow>
+                    <PaymentRow label="Account name">
+                      {method.holder}
+                    </PaymentRow>
+                  </>
+                )}
+
+                {method.type === "qris" && (
+                  <div className="py-4 text-center">
+                    <img
+                      src={method.image}
+                      alt="QRIS payment code"
+                      className="mx-auto w-56 max-w-full bg-white p-3"
+                    />
+                    <p className="mt-3 text-[10px] md:text-xs text-zinc-400">
+                      Scan with any banking or e-wallet app.
+                    </p>
+                    <a
+                      href={method.image}
+                      download="QRIS-Eastern-Fifty.png"
+                      className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium uppercase text-zinc-300 hover:text-white md:text-xs"
+                    >
+                      <i
+                        aria-hidden
+                        className="ri-download-line text-sm leading-none"
+                      ></i>{" "}
+                      Save QR image
+                    </a>
+                  </div>
+                )}
+
+                <PaymentRow label="Amount to pay" copy={String(order.total)}>
+                  {rupiah(order.total)}
+                </PaymentRow>
+              </div>
+            )}
+
+            {pending && (
               <a
                 href={waLink}
                 target="_blank"
@@ -243,21 +332,8 @@ const OrderSuccess = () => {
                 I have paid · Send proof on WhatsApp{" "}
                 <i aria-hidden className="ri-whatsapp-line ri-lg"></i>
               </a>
-            </div>
-          ) : (
-            <div className="bg-black p-6 text-white md:p-8">
-              <p className="font-anton text-2xl uppercase leading-none md:text-3xl">
-                {order.status === "cancelled"
-                  ? "Order cancelled."
-                  : "Payment confirmed."}
-              </p>
-              <p className="mt-4 text-xs text-zinc-400 md:text-sm">
-                {order.status === "cancelled"
-                  ? "No payment is needed for this order."
-                  : "Follow your order on the tracking page."}
-              </p>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Detail Pesanan */}
           <dl className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -285,7 +361,6 @@ const OrderSuccess = () => {
               </div>
             )}
           </dl>
-          {/* Detail Pesanan */}
 
           {/* Barang */}
           <p className={`${labelCls} mt-10`}>Your kit</p>
@@ -325,7 +400,6 @@ const OrderSuccess = () => {
             ))}
           </ul>
         </div>
-        {/* Barang */}
 
         {/* Ringkasan */}
         <aside className="self-start">
@@ -362,16 +436,19 @@ const OrderSuccess = () => {
               </span>
             </div>
 
-            <Link
-              to={`/tracking?order=${order.number}`}
-              className="mt-8 flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
-            >
-              Track your order
-              <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
-            </Link>
+            {!cancelled && (
+              <Link
+                to={`/tracking?order=${order.number}`}
+                state={{ email: order.customer.email }}
+                className="mt-8 flex items-center justify-between bg-gray-500 px-5 py-4 text-[10px] md:text-xs font-medium uppercase text-white transition-colors hover:bg-zinc-800"
+              >
+                Track your order
+                <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
+              </Link>
+            )}
             <Link
               to="/shop"
-              className="mt-3 flex items-center justify-between border border-zinc-300 bg-white px-5 py-4 text-[10px] md:text-xs font-medium uppercase transition-colors hover:bg-gray-500 hover:text-white"
+              className={`${cancelled ? "mt-8" : "mt-3"} flex items-center justify-between border border-zinc-300 bg-white px-5 py-4 text-[10px] md:text-xs font-medium uppercase transition-colors hover:bg-gray-500 hover:text-white`}
             >
               Continue shopping
               <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
@@ -379,12 +456,15 @@ const OrderSuccess = () => {
           </div>
 
           {pending && (
-            <CancelOrder full number={order.number} onCancelled={updateOrder} />
+            <CancelOrder number={order.number} onCancelled={updateOrder} />
           )}
         </aside>
       </section>
     </main>
   );
 };
+
+// key: mulai dari nol setiap membuka pesanan lain
+const OrderSuccess = () => <OrderPage key={useLocation().key} />;
 
 export default OrderSuccess;

@@ -67,25 +67,35 @@ const Field = ({ label, name, error, rows, className = "", ...props }) => {
   );
 };
 
-const ArrowLink = ({ children, onClick }) => (
+const ArrowLink = ({ children, onClick, icon = "ri-arrow-right-up-line" }) => (
   <button
     type="button"
     onClick={onClick}
     className="inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs"
   >
-    {children} <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
+    {children} <i aria-hidden className={`${icon} ri-lg`}></i>
   </button>
 );
 
+const STATUS_COLOR = {
+  pending_payment: "bg-amber-100 text-amber-800",
+  paid: "bg-black text-white",
+  processing: "bg-purple-100 text-purple-800",
+  shipped: "bg-blue-100 text-blue-800",
+  completed: "bg-green-100 text-green-800",
+  cancelled: "bg-red-100 text-red-700",
+};
+
 const StatusBadge = ({ status }) => (
   <span
-    className={`inline-block px-3 py-1.5 text-[10px] ${status === "completed" || status === "cancelled" ? "bg-zinc-200 text-zinc-600" : "bg-gray-500 text-white"}`}
+    className={`inline-block px-3 py-1.5 text-[10px] transition-colors ${STATUS_COLOR[status] ?? STATUS_COLOR.pending_payment}`}
   >
     {STATUS_LABEL[status] ?? STATUS_LABEL.pending_payment}
   </span>
 );
 
 const OrdersTable = ({ orders, loading = false, error = "" }) => {
+  const navigate = useNavigate();
   if (loading) {
     return (
       <p className="text-xs text-zinc-500 md:text-sm">Loading orders...</p>
@@ -125,7 +135,7 @@ const OrdersTable = ({ orders, loading = false, error = "" }) => {
     <div className="overflow-x-auto">
       <table className="w-full min-w-140 text-left text-xs md:text-sm">
         <thead>
-          <tr className="bg-zinc-200 text-[10px] uppercase text-zinc-500">
+          <tr className="bg-zinc-200 text-[10px] uppercase text-black">
             <th className="px-5 py-4 font-medium">Order</th>
             <th className="px-5 py-4 font-medium">Placed</th>
             <th className="px-5 py-4 font-medium">Status</th>
@@ -138,8 +148,16 @@ const OrdersTable = ({ orders, loading = false, error = "" }) => {
             const status = o.status ?? "pending_payment";
             const done = status === "completed";
             return (
-              <tr key={o.number} className="border-b border-zinc-300">
-                <td className="px-5 py-5 font-medium">#{o.number}</td>
+              <tr
+                key={o.number}
+                onClick={() => navigate(`/order-success?order=${o.number}`)}
+                className="cursor-pointer border-b border-zinc-300 transition-colors hover:bg-zinc-200"
+              >
+                <td className="px-5 py-5 font-medium">
+                  <Link to={`/order-success?order=${o.number}`}>
+                    #{o.number}
+                  </Link>
+                </td>
                 <td className="px-5 py-5">{fmtDate(o.createdAt)}</td>
                 <td className="px-5 py-5">
                   <StatusBadge status={status} />
@@ -149,6 +167,7 @@ const OrdersTable = ({ orders, loading = false, error = "" }) => {
                   <Link
                     to={`/tracking?order=${o.number}`}
                     className="inline-flex items-center gap-1 hover:opacity-60"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     {done ? "View order" : "Track order"}{" "}
                     <i
@@ -794,7 +813,10 @@ const AccountContent = ({ user }) => {
                   Saved addresses
                 </h2>
                 {!editing && (
-                  <ArrowLink onClick={() => setEditing("new")}>
+                  <ArrowLink
+                    icon="ri-add-line"
+                    onClick={() => setEditing("new")}
+                  >
                     Add address
                   </ArrowLink>
                 )}

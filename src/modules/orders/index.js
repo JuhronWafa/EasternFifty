@@ -375,4 +375,14 @@ router.post("/:number/cancel", requireAuth, async (req, res) => {
   res.json(await loadFull(db, updated[0]));
 });
 
+// Detail satu pesanan milik pengguna yang login
+router.get("/:number", requireAuth, async (req, res) => {
+  const [rows] = await db.query(
+    "SELECT * FROM orders WHERE order_number = ? AND user_id = ?",
+    [req.params.number, req.user.id],
+  );
+  if (rows.length === 0) return bad(res, "Order not found.", 404);
+  res.json(await loadFull(db, rows[0]));
+});
+
 export default router;
