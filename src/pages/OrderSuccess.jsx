@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { PAYMENT_METHODS, WHATSAPP_NUMBER } from "../data/payment";
 import { formatRupiah as rupiah } from "../utils/format";
+import CancelOrder from "../components/CancelOrder";
+import * as api from "../services/api";
 
 const labelCls =
   "text-[10px] font-medium uppercase tracking-wide text-zinc-500";
@@ -65,10 +67,33 @@ const PaymentRow = ({ label, children, copy }) => (
 
 const OrderSuccess = () => {
   const { state } = useLocation();
-  const order = loadOrder(state);
+  const [order, setOrder] = useState(() => loadOrder(state));
+
+  const updateOrder = (fresh) => {
+    setOrder(fresh);
+    try {
+      localStorage.setItem("ef-last-order", JSON.stringify(fresh));
+    } catch {}
+  };
+
+  // Ambil status terbaru, mungkin sudah dibayar atau dibatalkan
+  useEffect(() => {
+    if (!order) return;
+    let ignore = false;
+    api
+      .trackOrder({ number: order.number, email: order.customer.email })
+      .then((fresh) => {
+        if (!ignore) updateOrder(fresh);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [order?.number]);
 
   if (!order) return <Navigate to="/shop" replace />;
 
+  const pending = (order.status ?? "pending_payment") === "pending_payment";
   const method = PAYMENT_METHODS[order.paymentId];
   const date = new Date(order.createdAt).toLocaleDateString("id-ID", {
     day: "numeric",
@@ -134,90 +159,105 @@ const OrderSuccess = () => {
       <section className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div>
           {/* Intruksi Pembayaran */}
-          <div className="bg-black p-6 text-white md:p-8">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
-              Status · Awaiting payment
-            </p>
-            <h2 className="mt-3 font-anton text-2xl uppercase leading-none md:text-3xl">
-              One last step.
-            </h2>
-            <p className="mt-4 max-w-md text-xs md:text-sm text-zinc-400">
-              Pay {rupiah(order.total)} via {order.payment}, then send your
-              proof of payment on WhatsApp so we can confirm your order.
-            </p>
-            {/* Intruksi Pembayaran */}
+          {pending ? (
+            <div className="bg-black p-6 text-white md:p-8">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                Status · Awaiting payment
+              </p>
+              <h2 className="mt-3 font-anton text-2xl uppercase leading-none md:text-3xl">
+                One last step.
+              </h2>
+              <p className="mt-4 max-w-md text-xs md:text-sm text-zinc-400">
+                Pay {rupiah(order.total)} via {order.payment}, then send your
+                proof of payment on WhatsApp so we can confirm your order.
+              </p>
+              {/* Intruksi Pembayaran */}
 
-            {method && (
-              <div className="mt-6 border border-zinc-800 px-4 py-2">
-                {method.type === "bank" && (
-                  <>
-                    <PaymentRow label="bank">{method.bank}</PaymentRow>
-                    <PaymentRow
-                      label="Account number"
-                      copy={method.number.replace(/\s/g, "")}
-                    >
-                      {method.number}
-                    </PaymentRow>
-                    <PaymentRow label="Account name">
-                      {method.holder}
-                    </PaymentRow>
-                  </>
-                )}
+              {method && (
+                <div className="mt-6 border border-zinc-800 px-4 py-2">
+                  {method.type === "bank" && (
+                    <>
+                      <PaymentRow label="bank">{method.bank}</PaymentRow>
+                      <PaymentRow
+                        label="Account number"
+                        copy={method.number.replace(/\s/g, "")}
+                      >
+                        {method.number}
+                      </PaymentRow>
+                      <PaymentRow label="Account name">
+                        {method.holder}
+                      </PaymentRow>
+                    </>
+                  )}
 
-                {method.type === "ewallet" && (
-                  <>
-                    <PaymentRow
-                      label="Gopay number"
-                      copy={method.number.replace(/\s/g, "")}
-                    >
-                      {method.number}
-                    </PaymentRow>
-                    <PaymentRow label="Account name">
-                      {method.holder}
-                    </PaymentRow>
-                  </>
-                )}
+                  {method.type === "ewallet" && (
+                    <>
+                      <PaymentRow
+                        label="Gopay number"
+                        copy={method.number.replace(/\s/g, "")}
+                      >
+                        {method.number}
+                      </PaymentRow>
+                      <PaymentRow label="Account name">
+                        {method.holder}
+                      </PaymentRow>
+                    </>
+                  )}
 
-                {method.type === "qris" && (
-                  <div className="py-4 text-center">
-                    <img
-                      src={method.image}
-                      alt="QRIS payment code"
-                      className="mx-auto w-56 max-w-full bg-white p-3"
-                    />
-                    <p className="mt-3 text-[10px] md:text-xs text-zinc-400">
-                      Scan with any banking or e-wallet app.
-                    </p>
-                    <a
-                      href={method.image}
-                      download="QRIS-Eastern-Fifty.png"
-                      className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium uppercase text-zinc-300 hover:text-white md:text-xs"
-                    >
-                      <i
-                        aria-hidden
-                        className="ri-download-line text-sm leading-none"
-                      ></i>{" "}
-                      Save QR image
-                    </a>
-                  </div>
-                )}
+                  {method.type === "qris" && (
+                    <div className="py-4 text-center">
+                      <img
+                        src={method.image}
+                        alt="QRIS payment code"
+                        className="mx-auto w-56 max-w-full bg-white p-3"
+                      />
+                      <p className="mt-3 text-[10px] md:text-xs text-zinc-400">
+                        Scan with any banking or e-wallet app.
+                      </p>
+                      <a
+                        href={method.image}
+                        download="QRIS-Eastern-Fifty.png"
+                        className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium uppercase text-zinc-300 hover:text-white md:text-xs"
+                      >
+                        <i
+                          aria-hidden
+                          className="ri-download-line text-sm leading-none"
+                        ></i>{" "}
+                        Save QR image
+                      </a>
+                    </div>
+                  )}
 
-                <PaymentRow label="Amount to pay" copy={String(order.total)}>
-                  {rupiah(order.total)}
-                </PaymentRow>
-              </div>
-            )}
+                  <PaymentRow label="Amount to pay" copy={String(order.total)}>
+                    {rupiah(order.total)}
+                  </PaymentRow>
+                </div>
+              )}
 
-            <a
-              href={waLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 flex items-center justify-between bg-white px-5 py-4 text-[10px] font-medium uppercase text-black transition-opacity hover:opacity-80 md:text-xs"
-            >
-              I have paid · Send proof on WhatsApp{" "}
-              <i aria-hidden className="ri-whatsapp-line ri-lg"></i>
-            </a>
-          </div>
+              <a
+                href={waLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 flex items-center justify-between bg-white px-5 py-4 text-[10px] font-medium uppercase text-black transition-opacity hover:opacity-80 md:text-xs"
+              >
+                I have paid · Send proof on WhatsApp{" "}
+                <i aria-hidden className="ri-whatsapp-line ri-lg"></i>
+              </a>
+            </div>
+          ) : (
+            <div className="bg-black p-6 text-white md:p-8">
+              <p className="font-anton text-2xl uppercase leading-none md:text-3xl">
+                {order.status === "cancelled"
+                  ? "Order cancelled."
+                  : "Payment confirmed."}
+              </p>
+              <p className="mt-4 text-xs text-zinc-400 md:text-sm">
+                {order.status === "cancelled"
+                  ? "No payment is needed for this order."
+                  : "Follow your order on the tracking page."}
+              </p>
+            </div>
+          )}
 
           {/* Detail Pesanan */}
           <dl className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -337,6 +377,10 @@ const OrderSuccess = () => {
               <i aria-hidden className="ri-arrow-right-up-line ri-lg"></i>
             </Link>
           </div>
+
+          {pending && (
+            <CancelOrder full number={order.number} onCancelled={updateOrder} />
+          )}
         </aside>
       </section>
     </main>

@@ -101,3 +101,6 @@ export const resetPassword = ({ token, password }) =>
     method: "POST",
     body: { token, password },
   });
+
+export const cancelMyOrder = (number) =>
+  request(`/orders/${encodeURIComponent(number)}/cancel`, { method: "POST" });

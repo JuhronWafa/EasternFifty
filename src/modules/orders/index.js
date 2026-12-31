@@ -5,7 +5,7 @@ import { db } from "../db.js";
 import { requireAuth } from "../auth/index.js";
 import { resolveDistrict } from "../regions/index.js";
 import { findDiscount } from "../discounts/index.js";
-import { StockError, reserveStock } from "../stock/index.js";
+import { StockError, reserveStock, cancelOrder } from "../stock/index.js";
 import {
   DELIVERY_METHODS,
   PAYMENT_TITLES,
@@ -352,6 +352,27 @@ router.get("/", requireAuth, async (req, res) => {
       total: r.total,
     })),
   );
+});
+
+// Pembeli hanya boleh membatalkan pesanannya sendiri yang belum dibayar
+router.post("/:number/cancel", requireAuth, async (req, res) => {
+  const [rows] = await db.query(
+    "SELECT id FROM orders WHERE order_number = ? AND user_id = ?",
+    [req.params.number, req.user.id],
+  );
+  if (rows.length === 0) return bad(res, "Order not found.", 404);
+
+  const result = await cancelOrder(rows[0].id, null, {
+    onlyFrom: ["pending_payment"],
+  });
+  if (!result.ok) {
+    return bad(res, "This order can no longer be cancelled.", 409);
+  }
+
+  const [updated] = await db.query("SELECT * FROM orders WHERE id = ?", [
+    rows[0].id,
+  ]);
+  res.json(await loadFull(db, updated[0]));
 });
 
 export default router;
