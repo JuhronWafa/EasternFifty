@@ -6,10 +6,10 @@ import { formatRupiah as rupiah } from "../utils/format";
 import RegionFields from "../components/RegionFields";
 
 const TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "orders", label: "My orders" },
-  { id: "addresses", label: "Saved addresses" },
-  { id: "details", label: "Account details" },
+  { id: "overview", label: "Overview", icon: "ri-layout-grid-line" },
+  { id: "orders", label: "My orders", icon: "ri-shopping-bag-3-line" },
+  { id: "addresses", label: "Saved addresses", icon: "ri-map-pin-line" },
+  { id: "details", label: "Account details", icon: "ri-user-line" },
 ];
 
 const STATUS_LABEL = {
@@ -465,6 +465,64 @@ const DetailsForm = ({ profile, onSave }) => {
   );
 };
 
+const ConfirmDelete = ({ address, busy, onConfirm, onCancel }) => {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-desc"
+        className="w-full max-w-sm bg-white p-6"
+      >
+        <div className="flex items-center gap-3">
+          <i
+            aria-hidden
+            className="ri-error-warning-line shrink-0 text-2xl leading-none text-red-600"
+          ></i>
+          <h3
+            id="delete-title"
+            className="font-anton text-2xl uppercase leading-none"
+          >
+            Delete address?
+          </h3>
+        </div>
+        <p
+          id="delete-desc"
+          className="mt-4 text-xs leading-relaxed text-zinc-600 md:text-sm"
+        >
+          The address for <b>{address.name}</b> ({address.street}) will be
+          permanently deleted.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className="px-6 py-3.5 text-[10px] font-medium uppercase bg-black text-white hover:bg-zinc-800 md:text-xs"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className=" px-6 py-3.5 text-[10px] font-medium uppercase border border-zinc-300 text-red-600 bg-white hover:bg-red-600 hover:text-white disabled:opacity-50 md:text-xs"
+          >
+            {busy ? "Deleting..." : "Delete"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Konten halaman (hanya dirender kalau user pasti ada)
 const AccountContent = ({ user }) => {
   const navigate = useNavigate();
@@ -521,6 +579,7 @@ const AccountContent = ({ user }) => {
   const [retry, setRetry] = useState(0);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [toDelete, setToDelete] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -658,7 +717,7 @@ const AccountContent = ({ user }) => {
                     {active && (
                       <i
                         aria-hidden
-                        className="ri-arrow-right-up-line ri-lg hidden lg:inline"
+                        className={`${t.icon} ri-lg hidden lg:inline`}
                       ></i>
                     )}
                   </button>
@@ -675,7 +734,7 @@ const AccountContent = ({ user }) => {
                   Admin panel
                   <i
                     aria-hidden
-                    className="ri-arrow-right-up-line ri-lg hidden lg:inline"
+                    className="ri-admin-line ri-lg hidden lg:inline"
                   ></i>
                 </Link>
               </li>
@@ -744,7 +803,12 @@ const AccountContent = ({ user }) => {
                 <div className="flex flex-col border border-zinc-300 p-6">
                   <div className="flex items-center justify-between">
                     <p className={labelCls}>Profile details</p>
-                    <ArrowLink onClick={() => goTab("details")}>Edit</ArrowLink>
+                    <ArrowLink
+                      icon="ri-edit-line"
+                      onClick={() => goTab("details")}
+                    >
+                      Edit
+                    </ArrowLink>
                   </div>
                   <p className="mt-6 text-base font-medium md:text-lg">
                     {profile.name}
@@ -761,6 +825,7 @@ const AccountContent = ({ user }) => {
                   <div className="flex items-center justify-between">
                     <p className={labelCls}>Default address</p>
                     <ArrowLink
+                      icon={defaultAddress ? "ri-edit-line" : "ri-add-line"}
                       onClick={() =>
                         defaultAddress
                           ? goTab("addresses", defaultAddress)
@@ -864,7 +929,10 @@ const AccountContent = ({ user }) => {
               ) : (
                 <ul className="mt-4 grid gap-6 md:grid-cols-2">
                   {addresses.map((a) => (
-                    <li key={a.id} className="border border-zinc-300 p-6">
+                    <li
+                      key={a.id}
+                      className="flex flex-col border border-zinc-300 p-6"
+                    >
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-base font-medium md:text-lg">
                           {a.name}
@@ -878,13 +946,13 @@ const AccountContent = ({ user }) => {
                       <div className="mt-3">
                         <AddressLines a={a} />
                       </div>
-                      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[10px] font-medium uppercase md:text-xs">
+                      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-[10px] font-medium uppercase md:text-xs">
                         <button
                           type="button"
                           onClick={() => setEditing(a)}
                           className="hover:opacity-60"
                         >
-                          Edit
+                          Edit <i aria-hidden className="ri-edit-line"></i>
                         </button>
                         {!a.isDefault && (
                           <button
@@ -893,17 +961,21 @@ const AccountContent = ({ user }) => {
                             disabled={busy}
                             className="hover:opacity-60 disabled:opacity-50"
                           >
-                            Set as default
+                            Set As Default <i aria-hidden className="ri-pushpin-line"></i>
                           </button>
                         )}
 
                         <button
                           type="button"
-                          onClick={() => deleteAddress(a.id)}
+                          onClick={() => setToDelete(a)}
                           disabled={busy}
-                          className="text-zinc-500 hover:text-red-600 disabled:opacity-50"
+                          aria-label={`Delete address of ${a.name}`}
+                          className="ml-auto text-zinc-500 hover:text-red-600 disabled:opacity-50"
                         >
-                          Delete <i className="ri-delete-bin-line ri-lg"></i>
+                          <i
+                            aria-hidden
+                            className="ri-delete-bin-line text-lg leading-none"
+                          ></i>
                         </button>
                       </div>
                     </li>
@@ -927,6 +999,17 @@ const AccountContent = ({ user }) => {
         </div>
         {/* Konten */}
       </div>
+      {toDelete && (
+        <ConfirmDelete
+          address={toDelete}
+          busy={busy}
+          onCancel={() => setToDelete(null)}
+          onConfirm={async () => {
+            await deleteAddress(toDelete.id);
+            setToDelete(null);
+          }}
+        />
+      )}
     </main>
   );
 };

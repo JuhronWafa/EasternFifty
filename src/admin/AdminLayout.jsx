@@ -108,13 +108,10 @@ const Sidebar = ({ summary, onSignOut }) => {
           </p>
           <Link
             to="/"
-            className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60"
+            className="mt-3 inline-flex items-center gap-1 bg-gray-500 px-3 py-2 text-[10px] font-medium uppercase leading-none text-white transition-colors hover:bg-gray-600"
           >
-            View storefront
-            <i
-              aria-hidden
-              className="ri-arrow-right-up-line text-sm leading-none"
-            ></i>
+            View Storefront
+            <i aria-hidden className="ri-store-2-line text-sm leading-none"></i>
           </Link>
         </div>
         <button
