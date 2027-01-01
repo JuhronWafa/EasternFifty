@@ -16,6 +16,7 @@ import resetRouter from "./auth/reset.js";
 import googleRouter from "./auth/google.js";
 import { startExpiryJob } from "./stock/index.js";
 import adminRouter from "./admin/index.js";
+import storeRouter from "./store/index.js";
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use("/orders", ordersRouter);
 app.use("/discounts", discountsRouter);
 app.use("/cart", cartRouter);
 app.use("/admin", adminRouter);
+app.use("/store", storeRouter);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Endpoint tidak ditemukan" });

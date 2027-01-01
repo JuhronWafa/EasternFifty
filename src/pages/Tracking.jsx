@@ -6,7 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { WHATSAPP_NUMBER } from "../data/payment";
+import { useWhatsapp } from "../hooks/useWhatsapp";
 import * as api from "../services/api";
 
 const labelCls =
@@ -93,6 +93,7 @@ const Tracking = () => {
   const [error, setError] = useState("");
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
+  const whatsapp = useWhatsapp();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -245,7 +246,7 @@ const Tracking = () => {
           <hr className="mt-8 border border-zinc-800" />
 
           <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}`}
+            href={`https://wa.me/${whatsapp}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-6 inline-flex items-center gap-1 text-[10px] font-medium uppercase hover:opacity-60 md:text-xs "

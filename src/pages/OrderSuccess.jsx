@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import CancelOrder from "../components/CancelOrder";
-import { PAYMENT_METHODS, WHATSAPP_NUMBER } from "../data/payment";
+import { PAYMENT_METHODS } from "../data/payment";
 import * as api from "../services/api";
 import { formatRupiah as rupiah } from "../utils/format";
+import { useWhatsapp } from "../hooks/useWhatsapp";
 
 const labelCls =
   "text-[10px] font-medium uppercase tracking-wide text-zinc-500";
@@ -113,6 +114,7 @@ const OrderPage = () => {
   const { state } = useLocation();
   const [params] = useSearchParams();
   const wanted = params.get("order");
+  const whatsapp = useWhatsapp();
 
   // Dari Account: ?order=NOMOR. Dari Checkout/Tracking: state atau simpanan
   const [order, setOrder] = useState(() => {
@@ -210,7 +212,7 @@ const OrderPage = () => {
     "",
     "Bukti pembayaran saya lampirkan di chat ini.",
   ].join("\n");
-  const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+  const waLink = `https://wa.me/${whatsapp}?text=${encodeURIComponent(waText)}`;
 
   return (
     <main className="px-6 py-6 md:px-10">
